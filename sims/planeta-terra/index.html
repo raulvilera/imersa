@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planeta Terra 3D</title>
+  <meta name="description" content="Simulador 3D do planeta Terra: globo com dados reais, dia e noite, estações do ano, fusos horários, placas tectônicas e camadas internas.">
+  <meta name="theme-color" content="#050b18">
+  <script>
+    (function () {
+      var t = null;
+      try { t = new URLSearchParams(location.search).get("tema") || localStorage.getItem("pt3d.tema"); } catch (e) { }
+      if (t !== "light" && t !== "dark") t = "dark";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css?v=1">
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-marca" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 9.5c3 1.2 5.2.4 7.2-1.5M7 19.5c1-3 3.5-4 6-3.5s4 .2 5.5-2"/></symbol>
+      <symbol id="i-globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.3 3 14.7 0 18M12 3c-3 3.3-3 14.7 0 18"/></symbol>
+      <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+      <symbol id="i-orbita" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.5" ry="5"/><circle cx="12" cy="12" r="2.4"/><circle cx="20" cy="9.3" r="1.6" fill="currentColor"/></symbol>
+      <symbol id="i-placas" viewBox="0 0 24 24"><path d="M3 8l5-2 4 3 5-2 4 2M3 15l4-1 3 3 5-2 6 2"/><path d="M12 9l-2 8"/></symbol>
+      <symbol id="i-interior" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M12 7.5A4.5 4.5 0 1 0 16.5 12"/><circle cx="12" cy="12" r="1.5"/></symbol>
+      <symbol id="i-explorar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+      <symbol id="i-simular" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+      <symbol id="i-bncc" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></symbol>
+      <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-desafio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+      <symbol id="i-saiba" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+      <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+      <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></symbol>
+      <symbol id="i-foto" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></symbol>
+      <symbol id="i-tela" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+      <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="carregando">
+    <div class="carga-globo" aria-hidden="true"></div>
+    <p>Montando o planeta com dados reais…</p>
+    <div class="carga-barra"><span id="cargaBarra"></span></div>
+  </div>
+
+  <header class="topo">
+    <div class="marca"><span class="logo"><svg class="ic"><use href="#i-marca"/></svg></span><div><h1>Planeta Terra 3D</h1><small>Geografia e Ciências com dados reais</small></div></div>
+    <nav class="abas" role="tablist" aria-label="Seções">
+      <button class="aba ativo" data-aba="explorar" role="tab"><svg class="ic"><use href="#i-explorar"/></svg><span>Explorar</span></button>
+      <button class="aba" data-aba="simular" role="tab"><svg class="ic"><use href="#i-simular"/></svg><span>Roteiros</span></button>
+      <button class="aba" data-aba="bncc" role="tab"><svg class="ic"><use href="#i-bncc"/></svg><span>BNCC</span></button>
+      <button class="aba" data-aba="quiz" role="tab"><svg class="ic"><use href="#i-quiz"/></svg><span>Quiz</span></button>
+      <button class="aba" data-aba="desafio" role="tab"><svg class="ic"><use href="#i-desafio"/></svg><span>Desafio</span></button>
+      <button class="aba" data-aba="saiba" role="tab"><svg class="ic"><use href="#i-saiba"/></svg><span>Saiba mais</span></button>
+    </nav>
+    <div class="busca-wrap">
+      <svg class="ic busca-ic"><use href="#i-lupa"/></svg>
+      <input id="busca" type="search" placeholder="Buscar país" autocomplete="off" aria-label="Buscar país">
+      <div id="sugestoes" hidden></div>
+    </div>
+    <button class="icone" id="btnTema" title="Tema claro ou escuro" aria-label="Alternar tema claro ou escuro"><svg class="ic"><use href="#i-tema"/></svg></button>
+  </header>
+
+  <main class="layout">
+    <aside class="lateral" id="lateral" aria-label="Controles"></aside>
+
+    <section class="palco-wrap">
+      <div class="modulos" role="tablist" aria-label="Módulos">
+        <button data-modo="globo" class="ativo"><svg class="ic"><use href="#i-globo"/></svg><span>Globo</span></button>
+        <button data-modo="sol"><svg class="ic"><use href="#i-sol"/></svg><span>Dia e noite</span></button>
+        <button data-modo="orbita"><svg class="ic"><use href="#i-orbita"/></svg><span>Órbita e estações</span></button>
+        <button data-modo="placas"><svg class="ic"><use href="#i-placas"/></svg><span>Placas</span></button>
+        <button data-modo="interior"><svg class="ic"><use href="#i-interior"/></svg><span>Interior</span></button>
+      </div>
+      <div class="palco-area">
+        <div id="palco"></div>
+        <div id="rotulos" aria-hidden="true"></div>
+        <div class="relogio" id="relogio"></div>
+        <div class="ferramentas-f">
+          <button class="icone so-movel" id="btnAjustes" title="Controles" aria-label="Abrir controles"><svg class="ic"><use href="#i-ajustes"/></svg></button>
+          <button class="icone" id="btnFoto" title="Salvar imagem" aria-label="Salvar imagem"><svg class="ic"><use href="#i-foto"/></svg></button>
+          <button class="icone" id="btnTela" title="Tela cheia" aria-label="Tela cheia"><svg class="ic"><use href="#i-tela"/></svg></button>
+          <button class="icone" id="btnReset" title="Visão inicial" aria-label="Voltar à visão inicial"><svg class="ic"><use href="#i-reset"/></svg></button>
+        </div>
+        <div id="dica" hidden></div>
+      </div>
+      <p class="ajuda-gestos">Arraste para girar · role ou faça pinça para aproximar · toque no globo para saber mais</p>
+    </section>
+
+    <aside class="painel" id="painel">
+      <div class="conteudo-aba" id="aba-explorar"></div>
+      <div class="conteudo-aba" id="aba-simular" hidden></div>
+      <div class="conteudo-aba" id="aba-bncc" hidden></div>
+      <div class="conteudo-aba" id="aba-quiz" hidden></div>
+      <div class="conteudo-aba" id="aba-desafio" hidden></div>
+      <div class="conteudo-aba" id="aba-saiba" hidden></div>
+    </aside>
+  </main>
+
+  <script src="dados/paises.js"></script>
+  <script src="dados/placas.js"></script>
+  <script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>

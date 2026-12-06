@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imersa — simuladores 3D</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: laboratório aberto, convidativo, preciso
+   IDEA: um planetário de bolso: cada tema é um modelo 3D sobre um palco escuro
+   PICTURE: o palco 3D vivo (Sol, Terra e Lua) na entrada; o simulador ocupa a tela
+   COLOUR: papel claro, cobalto dominante, coral de destaque, palco azul-noite
+   TYPE: Space Grotesk nos títulos, Inter no texto; LAYOUT: barra fixa, conteúdo até 1240px */
+:root{color-scheme:light dark;--bg:light-dark(#f5f4ef,#0d1016);--sf:light-dark(#ffffff,#161a22);--sf2:light-dark(#ecebe4,#1d222c);--ink:light-dark(#16181d,#e8eaf0);--mu:light-dark(#5b606b,#9aa1ae);--ln:light-dark(#dcdad2,#2a3040);--pri:light-dark(#2346d6,#7d97ff);--pri-ink:#fff;--ac:#ff6a3d;--stage:#0f1626;--ok:light-dark(#1b7f4b,#5fd39a);--warn:light-dark(#a35c00,#ffb547);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(22px,3vw,30px)}h3{font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap}
+.brand{font:700 22px "Space Grotesk",sans-serif;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0}
+.brand i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd54f,#ff6a3d 55%,#2346d6 56%,#2346d6 70%,transparent 71%);display:inline-block}
+.nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.nav button{border:0;background:none;padding:10px 12px;border-radius:10px;min-height:44px;color:var(--mu);font-weight:600}
+.nav button[aria-current=true]{color:var(--ink);background:var(--sf2)}
+.who{display:flex;align-items:center;gap:8px;margin-left:auto}
+.nav button{white-space:nowrap;flex:none}
+@media(max-width:760px){.top .wrap{gap:4px 12px}.nav{order:3;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto;margin:0 -4px 4px}.who .pill{min-height:34px}}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);background:var(--sf);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;min-height:40px}
+</style>
+<header class="top"><div class="wrap">
+ <button class="brand" id="home" aria-label="Início"><i></i>Imersa</button>
+ <nav class="nav" id="nav"></nav>
+ <div class="who" id="who"></div>
+</div></header>
+
+<style>
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);font-weight:600}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+.btn.ac{background:var(--ac);border-color:var(--ac);color:#1a0d07}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.muted{color:var(--mu)}.small{font-size:14px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:clamp(16px,2.4vw,24px)}
+.band{padding-block:clamp(24px,4vw,56px)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--ln);background:var(--sf);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+input[type=text],input[type=email],input[type=number],select,textarea{width:100%;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px;font-weight:400}
+textarea{min-height:110px;resize:vertical}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:500}
+.check input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--pri)}
+.note{font-size:13px;color:var(--mu)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--sf2);color:var(--mu)}
+.tag.hand{background:color-mix(in srgb,var(--ac) 20%,transparent);color:light-dark(#8a2a08,#ffb59c)}
+.tag.ia{background:color-mix(in srgb,var(--pri) 16%,transparent);color:var(--pri)}
+.tag.ext{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.empty{padding:28px;text-align:center;color:var(--mu);border:1px dashed var(--ln);border-radius:16px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--ln);border-top-color:var(--pri);border-radius:50%;animation:gira 1s linear infinite;vertical-align:middle}
+@keyframes gira{to{transform:rotate(360deg)}}
+.ai{white-space:pre-wrap;line-height:1.6}
+</style>
+<main id="app"><div class="wrap band"><p class="muted">Carregando a plataforma…</p></div></main>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.hero .stage{height:clamp(320px,44vw,500px);border-radius:24px}
+.nums{display:flex;gap:24px;flex-wrap:wrap;margin:18px 0}
+.nums b{display:block;font:700 34px "Space Grotesk",sans-serif;color:var(--pri)}
+.nums span{font-size:14px;color:var(--mu)}
+.perfil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.perfil button{border:2px solid var(--ln);background:var(--sf);border-radius:16px;padding:16px;text-align:left;min-height:96px}
+.perfil button[aria-pressed=true]{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--sf))}
+.perfil b{display:block;font:600 18px "Space Grotesk",sans-serif}
+.form{display:grid;gap:16px;max-width:720px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lgpd{background:var(--sf2);border-radius:14px;padding:14px 16px;font-size:14px}
+.lgpd ul{margin:6px 0 0;padding-left:18px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero .stage{order:-1}.perfil{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+</style>
+
+<style>
+.stage{position:relative;background:var(--stage);overflow:hidden;touch-action:none;user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage .hint{position:absolute;left:12px;bottom:10px;color:#c9d3ea;font-size:12px;pointer-events:none;background:rgba(15,22,38,.6);padding:4px 8px;border-radius:8px}
+.stage .info{position:absolute;left:12px;top:12px;right:64px;max-width:380px;background:rgba(255,255,255,.95);color:#16181d;border-radius:12px;padding:10px 12px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.stage .info b{display:block;font-family:"Space Grotesk",sans-serif;font-size:16px}
+.stage .zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.stage .zoom button{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.92);color:#16181d;font-size:20px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.stage .zoom button.txt{font-size:15px}.stage .zoom button[aria-pressed=true]{background:#ff6a3d;color:#1a0d07}
+.stage .info .ouvir{margin-top:8px;border:0;background:#2346d6;color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;min-height:36px}
+.stage .quizbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ac);color:#1a0d07;font-weight:700;padding:8px 14px;border-radius:999px;font-size:15px;max-width:80%;text-align:center}
+.stage .wait{position:absolute;inset:0;display:grid;place-items:center;color:#dfe6f5;text-align:center;padding:20px;background:rgba(15,22,38,.72);backdrop-filter:blur(2px)}
+.stage .wait[hidden]{display:none}
+.simhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.simgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.simgrid .stage{height:clamp(340px,58vh,620px);border-radius:20px}
+.out{margin-top:10px;font-weight:600;min-height:1.5em}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px;align-items:center}
+.ctl label{display:grid;gap:4px;font-size:14px;font-weight:600;min-width:180px;flex:1}
+.ctl label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;flex:none;min-width:0}
+.ctl input[type=range]{width:100%;accent-color:var(--ac);min-height:32px}
+.ctl input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
+.ctl .btns{display:flex;flex-wrap:wrap;gap:8px}
+.ctl .btns button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);font-weight:600}
+.ctl .btns button.pri{background:var(--ac);border-color:var(--ac);color:#1a0d07}
+.ctl .prog{width:100%;font-family:ui-monospace,monospace;font-size:14px;background:var(--sf2);padding:8px 10px;border-radius:10px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--ln);margin:-4px -4px 14px}
+.tabs button{border:0;background:none;padding:10px 12px;min-height:44px;font-weight:600;color:var(--mu);border-bottom:3px solid transparent;flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ac)}
+.chat{display:grid;gap:10px;max-height:340px;overflow:auto;margin-bottom:10px}
+.msg{padding:10px 12px;border-radius:14px;font-size:15px;white-space:pre-wrap}
+.msg.eu{background:var(--sf2);justify-self:end;max-width:85%}
+.msg.ag{background:color-mix(in srgb,var(--pri) 10%,var(--sf));border:1px solid color-mix(in srgb,var(--pri) 25%,transparent)}
+.alts{display:grid;gap:8px;margin:10px 0}
+.alts button{text-align:left;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;min-height:44px}
+.alts button.certo{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--sf))}
+.alts button.errado{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--sf))}
+ol.mis{padding-left:20px;margin:0;display:grid;gap:8px}
+@media(max-width:900px){.simgrid{grid-template-columns:1fr}}
+</style>
+
+<style>
+.tema{display:grid;gap:8px;text-align:left;border:1px solid var(--ln);background:var(--sf);border-radius:16px;padding:14px 14px 12px;border-top:6px solid var(--c);min-height:140px}
+.tema:hover{border-color:var(--c)}
+.tema .d{font-size:13px;font-weight:700;color:var(--c)}
+.tema b{font:600 17px/1.25 "Space Grotesk",sans-serif}
+.tema .rod{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:auto;flex-wrap:wrap}
+.lock{font-size:13px;font-weight:700;color:var(--ac)}
+.filtros{display:grid;gap:12px;margin:16px 0 20px}
+.bar{display:grid;grid-template-columns:minmax(120px,1.2fr) 3fr 48px;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--pri)}
+.bar .tr{background:var(--sf2);border-radius:7px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left}
+td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+td.b{color:var(--bad)}td.w{color:var(--warn)}td.g{color:var(--ok)}
+.scroll{overflow-x:auto}
+.plano{display:grid;gap:10px;align-content:start}
+.plano .preco{font:700 28px "Space Grotesk",sans-serif}
+.modal{position:fixed;inset:0;background:rgba(10,12,18,.55);display:grid;place-items:center;padding:16px;z-index:50}
+.modal[hidden]{display:none}
+.modal>div{background:var(--sf);border-radius:20px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:22px}
+.opcao{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--ln);border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer}
+.opcao:has(input:checked){border-color:var(--pri)}
+.opcao input{width:22px;height:22px;accent-color:var(--pri);margin-top:3px}
+.q{border:1px solid var(--ln);border-radius:14px;padding:14px;margin:10px 0;background:var(--sf)}
+.q ol{margin:8px 0;padding-left:22px}
+.q .ok{color:var(--ok);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.foot{border-top:1px solid var(--ln);padding:20px 0 40px;color:var(--mu);font-size:13px}
+</style>
+<style>
+.vitrine{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;aspect-ratio:16/11}
+.vitrine figure{margin:0;position:relative;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(10,20,40,.18);background:var(--sf2)}
+.vitrine .v0{grid-row:span 2}.vitrine .v3,.vitrine .v4{display:none}
+.vitrine img{width:100%;height:100%;object-fit:cover;display:block}
+.vitrine figcaption{position:absolute;left:10px;bottom:10px;background:rgba(15,22,38,.82);color:#fff;font-weight:600;font-size:13px;padding:5px 10px;border-radius:999px}
+.grid.sims{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.simc{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--ln);background:var(--sf);border-radius:18px;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.simc:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(10,20,40,.12);border-color:var(--c)}
+.simc img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;border-bottom:4px solid var(--c)}
+.simc .corpo{display:grid;gap:8px;padding:14px 16px 16px;flex:1}
+.simc .d{font-size:12.5px;font-weight:700;color:var(--c)}
+.simc b{font:700 20px/1.2 "Space Grotesk",sans-serif}
+.simc .rod{display:flex;justify-content:flex-end;margin-top:auto}
+.tema .abre{border:0;cursor:pointer}
+body.jogando .foot{display:none}
+@media(max-width:800px){body.jogando .top{display:none}body.jogando .player{height:100dvh}.pbar{gap:8px}}
+.player{display:flex;flex-direction:column;height:calc(100dvh - 61px)}
+.pbar{display:flex;align-items:center;gap:12px;padding:8px max(2vw,10px);border-bottom:1px solid var(--ln);background:var(--sf);flex-wrap:wrap}
+.pbar .btn{min-height:40px;padding:6px 14px}
+.pcorpo{flex:1;display:flex;min-height:0;position:relative}
+.pcorpo iframe{flex:1;border:0;width:100%;height:100%;background:#0f1626}
+.tutor{width:min(380px,100%);border-left:1px solid var(--ln);background:var(--sf);padding:14px;overflow:auto}
+@media(max-width:800px){.vitrine{aspect-ratio:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto}.vitrine .v0{grid-row:auto;grid-column:span 2}
+ .tutor{position:absolute;inset:auto 0 0 0;width:100%;max-height:70%;border-left:0;border-top:1px solid var(--ln);box-shadow:0 -10px 30px rgba(0,0,0,.2)}.esconde-m{display:none}}
+</style>
+<div id="modal" class="modal" hidden></div>
+<footer class="foot"><div class="wrap">Protótipo da plataforma Imersa (nome provisório). Nesta versão, os dados de cadastro, as assinaturas e o progresso ficam apenas neste navegador. Nenhuma cobrança é feita.</div></footer>
+
+
+<script src="dados/bncc.js"></script>
+<script src="dados/simuladores.js"></script>
+
+<script src="js/agentes.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

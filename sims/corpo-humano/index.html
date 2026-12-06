@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Corpo Humano 3D — Simulador BNCC</title>
+  <meta name="description" content="Simulador 3D interativo do corpo humano, em português, alinhado à BNCC para o Ensino Fundamental e Médio.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#081c1e">
+  <link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="icones/icone.svg">
+  <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Corpo Humano 3D">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script>
+    (function () {
+      var t = null;
+      try { t = new URLSearchParams(location.search).get("tema") || localStorage.getItem("tema"); } catch (e) { }
+      if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css?v=24">
+</head>
+<body class="painel-aberto">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-marca" viewBox="0 0 24 24"><path d="M2 12h5l2-5 3.5 10 2.5-7 1.5 2H22"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+      <symbol id="i-rotulo" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="7.5" r="1.2"/></symbol>
+      <symbol id="i-girar" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></symbol>
+      <symbol id="i-foto" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-tela" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></symbol>
+      <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></symbol>
+      <symbol id="i-arquivo" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></symbol>
+      <symbol id="i-explorar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+      <symbol id="i-simular" viewBox="0 0 24 24"><path d="M3 12h4l2-5 3.5 10 2.5-7 1.5 2H21"/></symbol>
+      <symbol id="i-bncc" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></symbol>
+      <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-desafio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+      <symbol id="i-saiba" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="carregando">
+    <svg class="ecg" viewBox="0 0 240 60" aria-hidden="true"><path d="M0 34h62l8-6 8 6h14l6-26 9 46 7-20h16l10-9 10 9h90"/></svg>
+    <p>Montando o corpo humano…</p>
+    <div class="carga-barra"><span></span></div>
+  </div>
+
+  <header class="topo">
+    <button class="icone so-movel" id="btnPainelSis" title="Sistemas" aria-label="Abrir lista de sistemas"><svg class="ic"><use href="#i-menu"/></svg></button>
+    <div class="marca"><span class="logo"><svg class="ic"><use href="#i-marca"/></svg></span><div><h1>Corpo Humano 3D</h1><small>Simulador didático alinhado à BNCC</small></div></div>
+    <nav class="abas" role="tablist" aria-label="Seções do app">
+      <button class="aba ativo" data-aba="explorar" role="tab"><svg class="ic aba-ic"><use href="#i-explorar"/></svg><span>Explorar</span></button>
+      <button class="aba" data-aba="simular" role="tab"><svg class="ic aba-ic"><use href="#i-simular"/></svg><span>Simular</span></button>
+      <button class="aba" data-aba="bncc" role="tab"><svg class="ic aba-ic"><use href="#i-bncc"/></svg><span>BNCC</span></button>
+      <button class="aba" data-aba="quiz" role="tab"><svg class="ic aba-ic"><use href="#i-quiz"/></svg><span>Quiz</span></button>
+      <button class="aba" data-aba="desafio" role="tab"><svg class="ic aba-ic"><use href="#i-desafio"/></svg><span>Desafio</span></button>
+      <button class="aba" data-aba="saiba" role="tab"><svg class="ic aba-ic"><use href="#i-saiba"/></svg><span>Saiba mais</span></button>
+    </nav>
+    <div class="busca-wrap">
+      <svg class="ic busca-ic"><use href="#i-lupa"/></svg>
+      <input id="busca" type="search" placeholder="Buscar órgão ou osso" autocomplete="off" aria-label="Buscar estrutura">
+      <div id="sugestoes" hidden></div>
+    </div>
+    <button class="icone" id="btnTema" title="Alternar tema claro/escuro" aria-label="Alternar tema claro ou escuro"><svg class="ic"><use href="#i-tema"/></svg></button>
+  </header>
+
+  <button id="btnFocoMenu" class="foco-btn" type="button" title="Sistemas do corpo" aria-label="Mostrar ou esconder os sistemas" aria-expanded="false"><span></span><span></span><span></span></button>
+  <button id="btnFocoLupa" class="foco-btn" type="button" title="Lupa: órgãos em detalhe" aria-label="Abrir a lupa">🔬</button>
+  <button id="btnFocoSair" class="foco-btn" type="button" title="Sair da tela cheia (Esc)" aria-label="Sair da tela cheia">✕</button>
+  <main class="layout">
+    <aside class="lateral" id="lateral">
+      <section>
+        <h3>Visualização</h3>
+        <label class="rotulo-campo">Atalhos por tema
+          <select id="preset"></select>
+        </label>
+        <div class="seg">
+          <button data-sexo="feminino" class="ativo">Feminino</button>
+          <button data-sexo="masculino">Masculino</button>
+        </div>
+      </section>
+      <section>
+        <h3>Sistemas</h3>
+        <p class="muted mini-txt sis-dica">Toque na cor para ligar ou desligar. A barra ajusta a transparência.</p>
+        <div id="listaSistemas"></div>
+      </section>
+      <section>
+        <h3>Corte anatômico</h3>
+        <div class="linha2">
+          <select id="corteTipo">
+            <option value="nenhum">Sem corte</option>
+            <option value="sagital">Plano sagital</option>
+            <option value="coronal">Plano coronal (frontal)</option>
+            <option value="transversal">Plano transversal</option>
+          </select>
+        </div>
+        <input type="range" id="corteVal" min="-100" max="100" value="0" aria-label="Posição do corte">
+      </section>
+      <section>
+        <h3>Modelo científico</h3>
+        <label class="btn arquivo"><svg class="ic"><use href="#i-arquivo"/></svg> Importar modelo .glb
+          <input type="file" id="arquivoGlb" accept=".glb,.gltf" hidden>
+        </label>
+        <p class="muted mini-txt">Os modelos são reais (BodyParts3D e HuBMAP, CC BY 4.0). Você também pode importar outros atlas em .glb.</p>
+      </section>
+    </aside>
+
+    <section class="palco-wrap">
+      <div class="ferramentas">
+        <div class="grupo-f" role="group" aria-label="Lado do corpo">
+          <button data-vista="frente" title="Vista anterior">Frente</button>
+          <button data-vista="costas" title="Vista posterior">Costas</button>
+          <button data-vista="lado" title="Vista lateral">Lado</button>
+        </div>
+        <div class="grupo-f" role="group" aria-label="Região do corpo">
+          <button data-vista="cabeca">Cabeça</button>
+          <button data-vista="torax">Tórax</button>
+          <button data-vista="abdome">Abdome</button>
+          <button data-vista="pelve">Pelve</button>
+          <button data-vista="pernas">Pernas</button>
+        </div>
+        <div class="grupo-f" role="group" aria-label="Ferramentas">
+          <button id="btnLupa" title="Órgãos dos sentidos e outras estruturas ampliados"><svg class="ic"><use href="#i-lupa"/></svg> Lupa</button>
+          <button id="btnRotulos" class="ativo" title="Mostrar nomes com setas"><svg class="ic"><use href="#i-rotulo"/></svg> Rótulos</button>
+          <button id="btnGirar" title="Girar automaticamente"><svg class="ic"><use href="#i-girar"/></svg> Girar</button>
+          <button id="btnFoto" title="Salvar imagem" aria-label="Salvar imagem"><svg class="ic"><use href="#i-foto"/></svg></button>
+          <button id="btnTela" title="Tela cheia" aria-label="Tela cheia"><svg class="ic"><use href="#i-tela"/></svg></button>
+          <button id="btnReset" title="Restaurar" aria-label="Restaurar a visão inicial"><svg class="ic"><use href="#i-reset"/></svg></button>
+        </div>
+      </div>
+      <div class="palco-area">
+        <div id="palco"></div>
+        <div id="rotulos"></div>
+      </div>
+      <div class="ajuda-gestos">Arraste para os lados para girar · roda para aproximar · arraste para cima ou para baixo para percorrer o corpo · botão direito inclina a visão · clique numa estrutura para abrir a ficha</div>
+      <div id="dica" hidden></div>
+      <div id="aviso" hidden></div>
+    </section>
+
+    <aside class="painel" id="painel">
+      <button class="icone fechar-painel so-movel" id="btnFecharPainel" title="Fechar" aria-label="Fechar painel"><svg class="ic"><use href="#i-fechar"/></svg></button>
+      <div class="conteudo-aba" id="aba-explorar"><div id="info"></div></div>
+      <div class="conteudo-aba" id="aba-simular" hidden></div>
+      <div class="conteudo-aba" id="aba-bncc" hidden></div>
+      <div class="conteudo-aba" id="aba-quiz" hidden></div>
+      <div class="conteudo-aba" id="aba-desafio" hidden></div>
+      <div class="conteudo-aba" id="aba-saiba" hidden></div>
+    </aside>
+  </main>
+
+  <div id="modal" hidden>
+    <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+      <header><h2 id="modalTitulo"></h2><button id="modalFechar" class="icone" title="Fechar" aria-label="Fechar"><svg class="ic"><use href="#i-fechar"/></svg></button></header>
+      <div id="modalCorpo"></div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <script src="vendor/GLTFLoader.js"></script>
+  <script src="vendor/RoomEnvironment.js"></script>
+  <script src="vendor/meshopt_decoder.js"></script>
+  <script src="modelos/trajetos.js"></script>
+  <script src="modelos/modelo_esqueletico.js"></script>
+  <script src="modelos/modelo_muscular.js"></script>
+  <script src="modelos/modelo_tegumentar.js"></script>
+  <script src="modelos/modelo_nervoso.js"></script>
+  <script src="modelos/modelo_sensorial.js"></script>
+  <script src="modelos/modelo_circulatorio.js"></script>
+  <script src="modelos/modelo_respiratorio.js"></script>
+  <script src="modelos/modelo_digestorio.js"></script>
+  <script src="modelos/modelo_urinario.js"></script>
+  <script src="modelos/modelo_endocrino.js"></script>
+  <script src="modelos/modelo_linfatico.js"></script>
+  <script src="modelos/modelo_reprodutor.js"></script>
+  <script src="js/dados.js?v=15"></script>
+  <script src="js/imagens.js?v=9"></script>
+  <script src="js/setas.js?v=10"></script>
+  <script src="js/sentidos.js?v=16"></script>
+  <script src="js/lupa2.js?v=2"></script>
+  <script src="js/modelo3d.js?v=30"></script>
+  <script src="js/movimento.js?v=4"></script>
+  <script src="js/drogas.js?v=13"></script>
+  <script src="js/simulacoes2d.js?v=9"></script>
+  <script src="js/fisiologia.js?v=2"></script>
+  <script src="js/app.js?v=22"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () { }); });
+    }
+  </script>
+</body>
+</html>
