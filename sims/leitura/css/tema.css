@@ -1,0 +1,27 @@
+/* Leitura em Cena 3D — cores do simulador (sobre a base comum) */
+:root { --bg: #14100c; --bg2: #1a1510; --card: #221b14; --card2: #2a221a; --borda: #4a3c2c; --borda-suave: #372d22; --txt: #f7f1ea; --muted: #c2b19c; --acento: #ffb347; --sobre-acento: #2a1600; --acento2: #4fb3ff; --rot-bg: rgba(20,16,12,.82); }
+:root[data-theme="light"] { --bg: #f7f2ea; --bg2: #fcfaf6; --card: #ffffff; --card2: #f6efe4; --borda: #e3d6c3; --borda-suave: #eee4d6; --txt: #2a2016; --muted: #76664f; --acento: #b4620a; --sobre-acento: #ffffff; --acento2: #1769c2; }
+.palco-area { background: radial-gradient(ellipse at 50% 40%, #3a2c1e, #0a0705 75%); }
+:root[data-theme="light"] .palco-area { background: radial-gradient(ellipse at 50% 40%, #ffffff, #eadfcf 80%); }
+.logo { background: linear-gradient(140deg, #ffb347, #c8233a); }
+#carregando { background: radial-gradient(circle at 50% 42%, #3a2c1e, var(--bg) 60%); }
+.rot.evento span { font-size: .72rem; text-align: center; transform: translate(-50%, -100%); }
+.rot.tipo span { background: none; border: 0; font-size: .7rem; color: var(--muted); transform: translate(-50%, 0); }
+.rot.termo span { font-size: .72rem; transform: translate(-50%, 0); }
+.letra-g { font-size: 2.2rem; margin: 0 0 4px; }
+.silabas { font-size: 1.3rem; letter-spacing: .02em; }
+.silabas b { color: var(--acento); }
+.ouvir { margin: 4px 4px 0 0; }
+.legenda-tipos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: .78rem; color: var(--muted); }
+.legenda-tipos i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.poema { font-family: Georgia, serif; font-style: italic; font-size: 1.02rem; line-height: 1.6; }
+.escansao { font-family: Georgia, serif; margin: 4px 0; }
+.escansao span { display: inline-block; padding: 1px 5px; margin: 1px; border-radius: 5px; background: var(--card2); border: 1px solid var(--borda); font-size: .85rem; }
+.escansao span.ton { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+.escansao span.fora { opacity: .45; border-style: dashed; }
+.par-pont { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--borda); margin: 8px 0; }
+.par-pont.ativo { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 10%, transparent); }
+.texto-fab { font-family: Georgia, serif; font-size: 1.02rem; line-height: 1.6; }
+.linha-narr { display: flex; gap: 4px; margin-top: 10px; }
+.linha-narr span { flex: 1; text-align: center; font-size: .66rem; padding: 4px 2px; border-radius: 6px; background: var(--card2); color: var(--muted); }
+.linha-narr span.ativo { background: var(--acento); color: var(--sobre-acento); font-weight: 700; }
