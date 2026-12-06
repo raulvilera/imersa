@@ -1,0 +1,7 @@
+/* Matemática 3D — cores do simulador (sobre a base comum) */
+:root { --bg: #0a0d1a; --bg2: #0f1324; --card: #151a30; --card2: #1b2240; --borda: #2a3460; --borda-suave: #212a4c; --txt: #eef1fb; --muted: #9aa5c8; --acento: #ffb347; --sobre-acento: #2a1700; --acento2: #58b8ff; --rot-bg: rgba(10,13,26,.8); }
+:root[data-theme="light"] { --bg: #eceff8; --bg2: #f8f9fd; --card: #ffffff; --card2: #eef1f9; --borda: #cfd6ea; --borda-suave: #e0e5f2; --txt: #121834; --muted: #56608a; --acento: #a35a00; --sobre-acento: #ffffff; --acento2: #1f6fc0; }
+.palco-area { background: radial-gradient(ellipse at 50% 40%, #1d2550, #070912 75%); }
+:root[data-theme="light"] .palco-area { background: radial-gradient(ellipse at 50% 40%, #ffffff, #d6dcee 80%); }
+.logo { background: linear-gradient(140deg, #ff9a3c, #6a3bd6); }
+#carregando { background: radial-gradient(circle at 50% 42%, #1d2550, var(--bg) 60%); }

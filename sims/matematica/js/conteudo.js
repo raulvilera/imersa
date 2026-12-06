@@ -1,0 +1,62 @@
+export const BNCC = [
+  ["EF02MA14", "2º ano · Matemática", "Reconhecer, nomear e comparar figuras geométricas espaciais (cubo, bloco retangular, pirâmide, cone, cilindro e esfera), relacionando-as com objetos do mundo físico.", "solidos"],
+  ["EF03MA14", "3º ano · Matemática", "Descrever características de algumas figuras geométricas espaciais (prismas retos, pirâmides, cilindros, cones), relacionando-as com suas planificações.", "solidos"],
+  ["EF05MA16", "5º ano · Matemática", "Associar figuras espaciais a suas planificações (prismas, pirâmides, cilindros e cones) e analisar, nomear e comparar seus atributos.", "solidos"],
+  ["EF06MA17", "6º ano · Matemática", "Quantificar e estabelecer relações entre o número de vértices, faces e arestas de prismas e pirâmides, em função do seu polígono da base, para resolver problemas e desenvolver a percepção espacial.", "solidos"],
+  ["EF09MA19", "9º ano · Matemática", "Resolver e elaborar problemas que envolvam medidas de volumes de prismas e de cilindros retos, inclusive com uso de expressões de cálculo, em situações cotidianas.", "solidos"],
+  ["EM13MAT309", "Ensino Médio", "Resolver e elaborar problemas que envolvem o cálculo de áreas totais e de volumes de prismas, pirâmides e corpos redondos em situações reais (como o cálculo do gasto de material para revestimento ou pinturas de objetos cujos formatos sejam composições dos sólidos estudados), com ou sem apoio de tecnologias digitais.", "solidos"],
+  ["EF04MA09", "4º ano · Matemática", "Reconhecer as frações unitárias mais usuais (1/2, 1/3, 1/4, 1/5, 1/10 e 1/100) como unidades de medida menores do que uma unidade, utilizando a reta numérica como recurso.", "fracoes"],
+  ["EF06MA07", "6º ano · Matemática", "Compreender, comparar e ordenar frações associadas às ideias de partes de inteiros e resultado de divisão, identificando frações equivalentes.", "fracoes"],
+  ["EF09MA06", "9º ano · Matemática", "Compreender as funções como relações de dependência unívoca entre duas variáveis e suas representações numérica, algébrica e gráfica e utilizar esse conceito para analisar situações que envolvam relações funcionais entre duas variáveis.", "funcoes"],
+  ["EM13MAT302", "Ensino Médio", "Construir modelos empregando as funções polinomiais de 1º ou 2º graus, para resolver problemas em contextos diversos, com ou sem apoio de tecnologias digitais.", "funcoes"],
+  ["EF09MA13", "9º ano · Matemática", "Demonstrar relações métricas do triângulo retângulo, entre elas o teorema de Pitágoras, utilizando, inclusive, a semelhança de triângulos.", "pitagoras"],
+  ["EF09MA14", "9º ano · Matemática", "Resolver e elaborar problemas de aplicação do teorema de Pitágoras ou das relações de proporcionalidade envolvendo retas paralelas cortadas por secantes.", "pitagoras"],
+  ["EF06MA30", "6º ano · Matemática", "Calcular a probabilidade de um evento aleatório, expressando-a por número racional (forma fracionária, decimal e percentual) e comparar esse número com a probabilidade obtida por meio de experimentos sucessivos.", "prob"],
+  ["EF08MA22", "8º ano · Matemática", "Calcular a probabilidade de eventos, com base na construção do espaço amostral, utilizando o princípio multiplicativo, e reconhecer que a soma das probabilidades de todos os elementos do espaço amostral é igual a 1.", "prob"],
+];
+
+export const GLOSSARIO = [
+  ['Aresta', 'Segmento onde duas faces de um poliedro se encontram.'],
+  ['Face', 'Cada uma das superfícies planas (polígonos) que formam um poliedro.'],
+  ['Vértice', 'Ponto onde as arestas se encontram.'],
+  ['Poliedro', 'Sólido limitado apenas por faces planas, como prismas e pirâmides.'],
+  ['Corpo redondo', 'Sólido com superfície curva, como cilindro, cone e esfera.'],
+  ['Planificação', 'Figura plana obtida ao "abrir" a superfície de um sólido.'],
+  ['Relação de Euler', 'Em todo poliedro convexo: V − A + F = 2.'],
+  ['Fração equivalente', 'Frações que representam a mesma quantidade, como 1/2, 2/4 e 4/8.'],
+  ['Função', 'Relação que associa a cada valor de x um único valor de y.'],
+  ['Raiz (zero) de uma função', 'Valor de x para o qual f(x) = 0; é onde o gráfico corta o eixo x.'],
+  ['Discriminante (Δ)', 'Na função quadrática, Δ = b² − 4ac indica quantas raízes reais existem.'],
+  ['Hipotenusa', 'Lado oposto ao ângulo reto num triângulo retângulo; é o maior lado.'],
+  ['Cateto', 'Cada um dos dois lados que formam o ângulo reto.'],
+  ['Espaço amostral', 'Conjunto de todos os resultados possíveis de um experimento aleatório.'],
+  ['Probabilidade', 'Razão entre casos favoráveis e casos possíveis, quando todos têm a mesma chance.'],
+];
+export const FONTES = {
+  bncc: ['Ministério da Educação — Base Nacional Comum Curricular (texto das habilidades via bncc-dados, CC BY 4.0)', 'https://github.com/bncc-dev/bncc-dados'],
+  euclides: ['Fórmulas de área e volume e o teorema de Pitágoras: resultados clássicos da geometria euclidiana', ''],
+};
+export const CREDITOS = [['Motor 3D', 'three.js (MIT)', 'https://threejs.org/'], ['Habilidades da BNCC', 'bncc-dados (CC BY 4.0)', 'https://github.com/bncc-dev/bncc-dados']];
+
+export const QUIZ = [
+  { n: 1, p: 'Qual destes sólidos tem só superfícies curvas?', o: ['Esfera', 'Cubo', 'Pirâmide', 'Prisma'], c: 0, e: 'A esfera é um corpo redondo sem nenhuma face plana.' },
+  { n: 1, p: 'Uma caixa de sapato lembra qual sólido?', o: ['Bloco retangular', 'Cone', 'Esfera', 'Cilindro'], c: 0, e: 'Tem 6 faces retangulares: é um bloco retangular (paralelepípedo).' },
+  { n: 1, p: 'Quantas faces tem um cubo?', o: ['6', '4', '8', '12'], c: 0, e: 'São 6 faces quadradas. Ele tem 8 vértices e 12 arestas.' },
+  { n: 1, p: 'Uma pizza foi dividida em 8 pedaços iguais e você comeu 2. Que fração da pizza você comeu?', o: ['2/8', '8/2', '2/6', '6/8'], c: 0, e: '2 de 8 partes iguais: 2/8, que é o mesmo que 1/4.' },
+  { n: 1, p: 'Qual fração é maior?', o: ['1/2', '1/3', '1/4', '1/5'], c: 0, e: 'Com o mesmo numerador, quanto menor o número de partes, maior cada parte.' },
+  { n: 2, p: 'Qual fração é equivalente a 3/4?', o: ['6/8', '3/8', '4/3', '6/4'], c: 0, e: 'Multiplicando numerador e denominador por 2: 3/4 = 6/8.' },
+  { n: 2, p: 'Uma pirâmide de base hexagonal tem quantas faces?', o: ['7', '6', '12', '8'], c: 0, e: '6 faces laterais triangulares + 1 base hexagonal = 7.' },
+  { n: 2, p: 'Um prisma tem 8 vértices e 12 arestas. Quantas faces ele tem, pela relação de Euler?', o: ['6', '4', '8', '20'], c: 0, e: 'V − A + F = 2 → 8 − 12 + F = 2 → F = 6.' },
+  { n: 2, p: 'Qual é o volume de uma caixa de 5 cm × 4 cm × 3 cm?', o: ['60 cm³', '12 cm³', '47 cm³', '94 cm³'], c: 0, e: 'V = a · b · c = 5 × 4 × 3 = 60 cm³.' },
+  { n: 2, p: 'Num triângulo retângulo de catetos 6 e 8, quanto mede a hipotenusa?', o: ['10', '14', '12', '100'], c: 0, e: '6² + 8² = 36 + 64 = 100, e √100 = 10.' },
+  { n: 2, p: 'Ao lançar um dado comum, qual a probabilidade de sair um número par?', o: ['1/2', '1/6', '1/3', '2/3'], c: 0, e: 'São 3 faces pares (2, 4, 6) em 6 possíveis: 3/6 = 1/2 = 50%.' },
+  { n: 2, p: 'Lançando dois dados, qual soma é a mais provável?', o: ['7', '12', '2', '6'], c: 0, e: 'O 7 pode sair de 6 maneiras entre 36: probabilidade 6/36 = 1/6.' },
+  { n: 2, p: 'Na função f(x) = 2x + 3, quanto vale f(4)?', o: ['11', '9', '14', '24'], c: 0, e: 'f(4) = 2 · 4 + 3 = 11.' },
+  { n: 2, p: 'Qual é o volume de um cilindro de raio 2 e altura 5? (use π ≈ 3,14)', o: ['62,8', '31,4', '20', '125,6'], c: 0, e: 'V = π r² h = 3,14 × 4 × 5 = 62,8.' },
+  { n: 3, p: 'Em f(x) = x² − 6x + 8, quais são as raízes?', o: ['2 e 4', '−2 e −4', '1 e 8', '3 e 5'], c: 0, e: 'Δ = 36 − 32 = 4; x = (6 ± 2)/2 → 2 e 4.' },
+  { n: 3, p: 'O vértice de f(x) = x² − 4x + 1 está em…', o: ['(2; −3)', '(−2; 13)', '(4; 1)', '(0; 1)'], c: 0, e: 'xᵥ = −b/2a = 2; f(2) = 4 − 8 + 1 = −3.' },
+  { n: 3, p: 'Se Δ < 0, a parábola…', o: ['não corta o eixo x', 'corta o eixo x em dois pontos', 'é uma reta', 'passa pela origem'], c: 0, e: 'Sem raízes reais, o gráfico fica todo acima ou todo abaixo do eixo x.' },
+  { n: 3, p: 'O volume de um cone é qual fração do volume de um cilindro de mesma base e altura?', o: ['1/3', '1/2', '2/3', 'igual'], c: 0, e: 'V(cone) = πr²h/3, um terço do cilindro de mesma base e altura (o mesmo vale para pirâmide e prisma).' },
+  { n: 3, p: 'Qual é o período de f(x) = sen(2x)?', o: ['π', '2π', 'π/2', '4π'], c: 0, e: 'Período = 2π / |b| = 2π / 2 = π.' },
+  { n: 3, p: 'Num triângulo retângulo, sen θ = 3/5. Quanto vale cos θ?', o: ['4/5', '3/4', '5/3', '1/5'], c: 0, e: 'sen² + cos² = 1 → cos² = 1 − 9/25 = 16/25 → cos θ = 4/5.' },
+];
