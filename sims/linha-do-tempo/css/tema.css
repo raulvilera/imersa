@@ -1,0 +1,9 @@
+/* Linha do Tempo 3D — cores do simulador (sobre a base comum) */
+:root { --bg: #14100b; --bg2: #1a150f; --card: #221b13; --card2: #2a2118; --borda: #45372a; --borda-suave: #352a1f; --txt: #f5efe6; --muted: #bba98f; --acento: #e0b25b; --sobre-acento: #2a1a00; --acento2: #7fc4e8; --rot-bg: rgba(20,16,11,.82); }
+:root[data-theme="light"] { --bg: #f3ede3; --bg2: #fbf8f2; --card: #ffffff; --card2: #f4eee4; --borda: #ddd0bc; --borda-suave: #e9dfd0; --txt: #2a2015; --muted: #6e5d47; --acento: #8a5a00; --sobre-acento: #ffffff; --acento2: #1f6f9a; }
+.palco-area { background: radial-gradient(ellipse at 50% 35%, #3a2e20, #0d0a06 75%); }
+:root[data-theme="light"] .palco-area { background: radial-gradient(ellipse at 50% 40%, #ffffff, #e2d7c6 80%); }
+.logo { background: linear-gradient(140deg, #e0b25b, #7a3b1d); }
+#carregando { background: radial-gradient(circle at 50% 42%, #3a2e20, var(--bg) 60%); }
+.rot.evento span { font-size: .74rem; max-width: 260px; white-space: normal; transform: translate(-50%, -100%); }
+.rot.lugar span { background: none; border: 0; font-size: .7rem; text-shadow: 0 1px 3px #000; }
