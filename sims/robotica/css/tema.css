@@ -1,0 +1,33 @@
+/* Robótica e Programação 3D — cores do simulador (sobre a base comum) */
+:root { --bg: #0b1018; --bg2: #0f1520; --card: #141c29; --card2: #1a2434; --borda: #2c3a52; --borda-suave: #212c3f; --txt: #eef3fb; --muted: #9aabc4; --acento: #4fb3ff; --sobre-acento: #00213d; --acento2: #ffd23f; --rot-bg: rgba(11,16,24,.82); }
+:root[data-theme="light"] { --bg: #eef2f8; --bg2: #f8fafd; --card: #ffffff; --card2: #eef3fa; --borda: #cfd9e8; --borda-suave: #e1e8f2; --txt: #121c2b; --muted: #566682; --acento: #1769c2; --sobre-acento: #ffffff; --acento2: #a87b00; }
+.palco-area { background: radial-gradient(ellipse at 50% 40%, #1c2a40, #05080d 75%); }
+:root[data-theme="light"] .palco-area { background: radial-gradient(ellipse at 50% 40%, #ffffff, #d5deeb 80%); }
+.logo { background: linear-gradient(140deg, #4fb3ff, #7a3bd6); }
+#carregando { background: radial-gradient(circle at 50% 42%, #1c2a40, var(--bg) 60%); }
+.rot.evento span { font-size: .72rem; text-align: center; transform: translate(-50%, -100%); }
+.rot.bitrot span { background: none; border: 0; font-family: ui-monospace, monospace; font-size: .8rem; color: var(--rot-txt); text-shadow: 0 1px 2px #000; }
+.fases { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.fases button { padding: 6px 0; border-radius: 8px; border: 1px solid var(--borda); background: var(--card); color: var(--txt); font-weight: 700; cursor: pointer; }
+.fases button.ativo { background: var(--acento); color: var(--sobre-acento); border-color: var(--acento); }
+.paleta { display: flex; flex-wrap: wrap; gap: 6px; }
+.pal { border: 0; border-radius: 8px; padding: 7px 10px; font-weight: 700; font-size: .8rem; cursor: pointer; color: #fff; }
+.b-mov { --bc: #3f7fe0; } .b-laco { --bc: #e0912f; } .b-cond { --bc: #a05ad8; }
+.pal.b-mov, .pal.b-laco, .pal.b-cond { background: var(--bc); }
+.prog { max-height: 46vh; overflow: auto; margin-bottom: 8px; }
+.slot { border: 1.5px dashed var(--borda); border-radius: 8px; padding: 5px; min-height: 30px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.slot.alvo { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 8%, transparent); }
+.slot .vazio { font-size: .72rem; color: var(--muted); padding: 3px; }
+.slot-rot { font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.bloco { border-left: 5px solid var(--bc); background: var(--card2); border-radius: 7px; padding: 5px 6px; font-size: .8rem; }
+.bloco .cab { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.bloco .cab .x { margin-left: auto; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: .8rem; }
+.bloco .mini-b { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--borda); background: var(--card); color: var(--txt); cursor: pointer; }
+.bloco .num { min-width: 18px; text-align: center; font-weight: 700; }
+.bloco select { font-size: .76rem; background: var(--card); color: var(--txt); border: 1px solid var(--borda); border-radius: 6px; padding: 2px; max-width: 100%; }
+.bloco .slot { margin-top: 5px; }
+.bloco.exec { outline: 2px solid #ffd23f; box-shadow: 0 0 0 4px rgba(255, 210, 63, .25); }
+.acoes-prog { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.acoes-prog .btn { flex: 1; }
+pre.pseudo { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: .78rem; background: var(--card2); padding: 10px; border-radius: 8px; margin: 0; }
+.tabela tr.atual td, .tabela tr.atual th { background: color-mix(in srgb, var(--acento) 22%, transparent); }
