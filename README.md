@@ -21,6 +21,17 @@ Plataforma de simuladores educacionais em 3D, com perfis de professor e estudant
 | `sims/circuitos` | Circuitos elétricos 3D |
 | `sims/fisica` | Simulador de Física (build) |
 | `sims/missao-ciencias` | Missão Ciências 3D |
+| `sims/matematica` | Matemática 3D |
+| `sims/linha-do-tempo` | Linha do Tempo 3D (História) |
+| `sims/arte` | Ateliê 3D (Arte) |
+| `sims/financeira` | Cidade Financeira 3D (Educação Financeira) |
+| `sims/robotica` | Robótica e Programação 3D (Tecnologia) |
+| `sims/corpo-movimento` | Corpo em Movimento 3D (Educação Física) |
+| `sims/english` | English World 3D (Língua Inglesa) |
+| `sims/leitura` | Leitura em Cena 3D (Língua Portuguesa) |
+| `sims/agora` | Ágora 3D (Filosofia) |
+
+Os simuladores novos usam a base comum em `sims/_base` (cena 3D, interface, quiz, desafios, roteiros e aba BNCC).
 
 ## Como rodar localmente
 
@@ -40,3 +51,5 @@ Cada simulador lista suas fontes e créditos na aba **Saiba mais**. Pendências 
 - `sims/corpo-humano`: confirmar a licença e a atribuição de cada imagem do Wikimedia Commons.
 - `sims/planeta-terra`: confirmar a licença da imagem de nuvens (Natural Earth III) e comparar as imagens do globo com os originais da NASA.
 - `sims/laboratorio-quimica`: conferir os dados dos elementos com o arquivo oficial do PubChem.
+- `sims/robotica`: os textos das habilidades da BNCC Computação (códigos EFxxCO) vieram de duas transcrições independentes que coincidem; conferir com o PDF oficial do MEC (Anexo ao Parecer CNE/CEB nº 2/2022).
+- `sims/english` e `sims/leitura`: a pronúncia usa a voz do próprio navegador (Web Speech API); a qualidade e o sotaque variam conforme o aparelho.
