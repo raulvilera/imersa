@@ -1,0 +1,13 @@
+/* Corpo em Movimento 3D — cores do simulador (sobre a base comum) */
+:root { --bg: #0d1210; --bg2: #111916; --card: #16211d; --card2: #1c2a25; --borda: #2f453d; --borda-suave: #24362f; --txt: #eef7f2; --muted: #a3bcb2; --acento: #ff8a3d; --sobre-acento: #2b1200; --acento2: #4fb3ff; --rot-bg: rgba(13,18,16,.82); }
+:root[data-theme="light"] { --bg: #f1f4ef; --bg2: #fafbf8; --card: #ffffff; --card2: #eef3ec; --borda: #d4ddd0; --borda-suave: #e4eae1; --txt: #16201b; --muted: #5a6a62; --acento: #c2520f; --sobre-acento: #ffffff; --acento2: #1769c2; }
+.palco-area { background: radial-gradient(ellipse at 50% 40%, #1f3a2c, #050a08 75%); }
+:root[data-theme="light"] .palco-area { background: radial-gradient(ellipse at 50% 40%, #ffffff, #d9e3d6 80%); }
+.logo { background: linear-gradient(140deg, #ff8a3d, #e0413f); }
+#carregando { background: radial-gradient(circle at 50% 42%, #1f3a2c, var(--bg) 60%); }
+.rot.evento span { font-size: .72rem; text-align: center; transform: translate(-50%, -100%); }
+.zonas { display: flex; gap: 3px; height: 22px; margin: 8px 0; }
+.zonas div { border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+.zonas small { font-size: .62rem; color: #10202a; font-weight: 700; }
+.acoes-prog { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.acoes-prog .btn { flex: 1; }

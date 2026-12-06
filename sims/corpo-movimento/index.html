@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Corpo em Movimento 3D</title>
+  <meta name="description" content="Corpo em Movimento 3D: quadras oficiais de futsal, vôlei, handebol e basquete, frequência cardíaca e zonas de intensidade, músculos em exercícios, os 100 m de Bolt e a física do arremesso.">
+  <meta name="theme-color" content="#0d1210">
+  <script>
+    (function () {
+      var t = null;
+      try { t = new URLSearchParams(location.search).get("tema") || localStorage.getItem("cm3d.tema"); } catch (e) { }
+      if (t !== "light" && t !== "dark") t = "dark";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../_base/css/base.css?v=1">
+  <link rel="stylesheet" href="css/tema.css?v=1">
+  <script type="importmap">{ "imports": { "three": "../_base/vendor/three/three.module.js", "three/addons/": "../_base/vendor/three/addons/" } }</script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-marca" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-6 4 3 3-1M11 9l-3 2-2 3"/></symbol>
+      <symbol id="i-quadra" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/></symbol>
+      <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></symbol>
+      <symbol id="i-mov" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M12 6v7M8 9h8M12 13l-3 7M12 13l3 7"/></symbol>
+      <symbol id="i-corrida" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="M6 20l4-5 3 2 1-6-5 1-2 3M14 11l3 3 3-1"/></symbol>
+      <symbol id="i-bola" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16M6.5 6.5c3 3 3 8 0 11M17.5 6.5c-3 3-3 8 0 11"/></symbol>
+      <symbol id="i-explorar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+      <symbol id="i-simular" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+      <symbol id="i-bncc" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></symbol>
+      <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-desafio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+      <symbol id="i-saiba" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+      <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+      <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></symbol>
+      <symbol id="i-foto" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></symbol>
+      <symbol id="i-tela" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+      <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="carregando">
+    <div class="carga-globo" aria-hidden="true"></div>
+    <p>Aquecendo…</p>
+    <div class="carga-barra"><span id="cargaBarra"></span></div>
+  </div>
+
+  <header class="topo">
+    <div class="marca"><span class="logo"><svg class="ic"><use href="#i-marca"/></svg></span><div><h1>Corpo em Movimento 3D</h1><small>Educação Física: esportes, corpo e saúde</small></div></div>
+    <nav class="abas" role="tablist" aria-label="Seções">
+      <button class="aba ativo" data-aba="explorar" role="tab"><svg class="ic"><use href="#i-explorar"/></svg><span>Explorar</span></button>
+      <button class="aba" data-aba="simular" role="tab"><svg class="ic"><use href="#i-simular"/></svg><span>Roteiros</span></button>
+      <button class="aba" data-aba="bncc" role="tab"><svg class="ic"><use href="#i-bncc"/></svg><span>BNCC</span></button>
+      <button class="aba" data-aba="quiz" role="tab"><svg class="ic"><use href="#i-quiz"/></svg><span>Quiz</span></button>
+      <button class="aba" data-aba="desafio" role="tab"><svg class="ic"><use href="#i-desafio"/></svg><span>Desafio</span></button>
+      <button class="aba" data-aba="saiba" role="tab"><svg class="ic"><use href="#i-saiba"/></svg><span>Saiba mais</span></button>
+    </nav>
+    <div class="busca-wrap">
+      <svg class="ic busca-ic"><use href="#i-lupa"/></svg>
+      <input id="busca" type="search" placeholder="Buscar elemento" autocomplete="off" aria-label="Buscar elemento">
+      <div id="sugestoes" hidden></div>
+    </div>
+    <button class="icone" id="btnTema" title="Tema claro ou escuro" aria-label="Alternar tema claro ou escuro"><svg class="ic"><use href="#i-tema"/></svg></button>
+  </header>
+
+  <main class="layout">
+    <aside class="lateral" id="lateral" aria-label="Controles"></aside>
+
+    <section class="palco-wrap">
+      <div class="modulos" role="tablist" aria-label="Módulos">
+        <button data-modo="quadras" class="ativo"><svg class="ic"><use href="#i-quadra"/></svg><span>Quadras</span></button>
+        <button data-modo="coracao"><svg class="ic"><use href="#i-coracao"/></svg><span>Coração</span></button>
+        <button data-modo="movimento"><svg class="ic"><use href="#i-mov"/></svg><span>Movimento</span></button>
+        <button data-modo="corrida"><svg class="ic"><use href="#i-corrida"/></svg><span>Corrida</span></button>
+        <button data-modo="arremesso"><svg class="ic"><use href="#i-bola"/></svg><span>Arremesso</span></button>
+      </div>
+      <div class="palco-area">
+        <div id="palco"></div>
+        <div id="rotulos" aria-hidden="true"></div>
+        <div class="relogio" id="relogio"></div>
+        <div class="ferramentas-f">
+          <button class="icone so-movel" id="btnAjustes" title="Controles" aria-label="Abrir controles"><svg class="ic"><use href="#i-ajustes"/></svg></button>
+          <button class="icone" id="btnFoto" title="Salvar imagem" aria-label="Salvar imagem"><svg class="ic"><use href="#i-foto"/></svg></button>
+          <button class="icone" id="btnTela" title="Tela cheia" aria-label="Tela cheia"><svg class="ic"><use href="#i-tela"/></svg></button>
+          <button class="icone" id="btnReset" title="Visão inicial" aria-label="Voltar à visão inicial"><svg class="ic"><use href="#i-reset"/></svg></button>
+        </div>
+        <div id="dica" hidden></div>
+      </div>
+      <p class="ajuda-gestos">Arraste para girar · role ou faça pinça para aproximar · toque nos objetos para saber mais</p>
+    </section>
+
+    <aside class="painel" id="painel">
+      <div class="conteudo-aba" id="aba-explorar"></div>
+      <div class="conteudo-aba" id="aba-simular" hidden></div>
+      <div class="conteudo-aba" id="aba-bncc" hidden></div>
+      <div class="conteudo-aba" id="aba-quiz" hidden></div>
+      <div class="conteudo-aba" id="aba-desafio" hidden></div>
+      <div class="conteudo-aba" id="aba-saiba" hidden></div>
+    </aside>
+  </main>
+
+  <script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
