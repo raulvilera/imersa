@@ -1,0 +1,24 @@
+/* Ágora 3D — cores do simulador (sobre a base comum) */
+:root { --bg: #100f14; --bg2: #15141b; --card: #1c1b24; --card2: #23222d; --borda: #3b3a4c; --borda-suave: #2c2b39; --txt: #f3f1f8; --muted: #b3aec8; --acento: #c9a96e; --sobre-acento: #231600; --acento2: #7ad0ff; --rot-bg: rgba(16,15,20,.82); }
+:root[data-theme="light"] { --bg: #f4f2ee; --bg2: #fbfaf8; --card: #ffffff; --card2: #f3f0ea; --borda: #ddd6c9; --borda-suave: #eae5dc; --txt: #1f1c28; --muted: #6a6478; --acento: #8a6a1e; --sobre-acento: #ffffff; --acento2: #1769c2; }
+.palco-area { background: radial-gradient(ellipse at 50% 40%, #2b2a38, #07060a 75%); }
+:root[data-theme="light"] .palco-area { background: radial-gradient(ellipse at 50% 40%, #ffffff, #e3ddd2 80%); }
+.logo { background: linear-gradient(140deg, #c9a96e, #5a3fa0); }
+#carregando { background: radial-gradient(circle at 50% 42%, #2b2a38, var(--bg) 60%); }
+.rot.evento span { font-size: .72rem; text-align: center; transform: translate(-50%, -100%); }
+.rot.pensador span { font-size: .68rem; line-height: 1.15; }
+.rot.pensador small { font-weight: 500; opacity: .8; }
+.rot.epoca span { background: none; border: 0; color: #5a4a2a; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
+.rot.eixo span { background: none; border: 0; color: var(--rot-txt); text-shadow: 0 1px 2px #000; }
+.rot.conj span { font-size: .78rem; }
+.texto-fil { font-family: Georgia, serif; font-size: 1.0rem; line-height: 1.6; }
+.acoes-prog { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.acoes-prog .btn { flex: 1; }
+ol.premissas { padding-left: 20px; margin: 8px 0; line-height: 1.6; }
+.conclusao { font-weight: 800; padding: 6px 10px; border-radius: 8px; }
+.conclusao.ok { background: color-mix(in srgb, #3fd68f 18%, transparent); }
+.conclusao.er { background: color-mix(in srgb, #e05a5a 20%, transparent); }
+.rodadas { font-family: ui-monospace, monospace; line-height: 1.9; }
+.rodadas span { display: inline-block; width: 20px; text-align: center; border-radius: 4px; margin-right: 2px; font-weight: 800; }
+.rodadas span.c { background: #3fd68f; color: #062; }
+.rodadas span.t { background: #e05a5a; color: #300; }
