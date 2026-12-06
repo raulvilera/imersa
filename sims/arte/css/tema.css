@@ -1,0 +1,9 @@
+/* Ateliê 3D — cores do simulador (sobre a base comum) */
+:root { --bg: #120d16; --bg2: #18111d; --card: #211727; --card2: #2a1e31; --borda: #45344f; --borda-suave: #33263b; --txt: #f6eff8; --muted: #b8a3c2; --acento: #ff7a8a; --sobre-acento: #2a0008; --acento2: #7ad0ff; --rot-bg: rgba(18,13,22,.82); }
+:root[data-theme="light"] { --bg: #f4eef5; --bg2: #fbf8fb; --card: #ffffff; --card2: #f4edf5; --borda: #dccfe0; --borda-suave: #e9dfeb; --txt: #25162b; --muted: #6c5875; --acento: #b3263a; --sobre-acento: #ffffff; --acento2: #1f6f9a; }
+.palco-area { background: radial-gradient(ellipse at 50% 40%, #2c2036, #08050a 75%); }
+:root[data-theme="light"] .palco-area { background: radial-gradient(ellipse at 50% 40%, #ffffff, #e3d8e6 80%); }
+.logo { background: linear-gradient(140deg, #ff7a8a, #6a3bd6); }
+#carregando { background: radial-gradient(circle at 50% 42%, #2c2036, var(--bg) 60%); }
+.sobreposicao { position: absolute; inset: 0; pointer-events: none; }
+.rot.evento span { font-size: .72rem; text-align: center; transform: translate(-50%, -100%); }

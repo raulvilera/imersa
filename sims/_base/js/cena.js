@@ -19,11 +19,13 @@ export class Cena {
     this.controls = new OrbitControls(this.camera, r.domElement);
     this.controls.enableDamping = true; this.controls.dampingFactor = 0.08; this.controls.screenSpacePanning = true;
     // iluminação de estúdio
-    this.scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x1a2a26, 0.9));
+    const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x1a2a26, 0.9); this.scene.add(hemi);
     const k = new THREE.DirectionalLight(0xffffff, 1.6); k.position.set(5, 8, 7); this.scene.add(k);
     const f = new THREE.DirectionalLight(0x9fd8ff, 0.5); f.position.set(-6, -2, 4); this.scene.add(f);
+    this.luzes = [hemi, k, f];
     const pm = new THREE.PMREMGenerator(r);
-    this.scene.environment = pm.fromScene(salaNeutra(), 0.04).texture;
+    this.ambiente = pm.fromScene(salaNeutra(), 0.04).texture; this.scene.environment = this.ambiente;
+    this._aoLimpar = [];
     this.raiz = new THREE.Group(); this.scene.add(this.raiz);
     this._labels = []; this._anima = null; this._clicaveis = [];
     new ResizeObserver(() => this.redimensionar()).observe(el);
@@ -43,7 +45,13 @@ export class Cena {
     for (const L of this._labels) L.el.remove();
     this._labels = []; this._anima = null; this._clicaveis = []; this.aoTocar = null; this.aoPassar = null;
     this.controls.enableRotate = true; this.controls.autoRotate = false;
+    // restaura o estúdio padrão (módulos podem apagar as luzes ou trocar o tom)
+    this.luzes.forEach(l => l.visible = true); this.scene.environment = this.ambiente;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.shadowMap.enabled = false; this.renderer.localClippingEnabled = false;
+    this.controls.minPolarAngle = 0; this.controls.maxPolarAngle = Math.PI; this.controls.enablePan = true;
+    for (const fn of this._aoLimpar.splice(0)) fn();
   }
+  aoLimpar(fn) { this._aoLimpar.push(fn); }
   enquadrar(raio, dir = [0.35, 0.3, 1], alvo = [0, 0, 0]) {
     const d = new THREE.Vector3(...dir).normalize();
     const fov = this.camera.fov * Math.PI / 180, asp = Math.min(1, this.camera.aspect);
