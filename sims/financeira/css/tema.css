@@ -1,0 +1,8 @@
+/* Cidade Financeira 3D — cores do simulador (sobre a base comum) */
+:root { --bg: #0c1411; --bg2: #101a16; --card: #15221d; --card2: #1b2b25; --borda: #2f4a40; --borda-suave: #223630; --txt: #eef7f2; --muted: #9fbcb0; --acento: #3fd68f; --sobre-acento: #00261a; --acento2: #f2c14e; --rot-bg: rgba(10,20,16,.82); }
+:root[data-theme="light"] { --bg: #eef5f1; --bg2: #f8fbf9; --card: #ffffff; --card2: #edf5f0; --borda: #cfe0d7; --borda-suave: #e1ece6; --txt: #10251c; --muted: #55706a; --acento: #0f8a58; --sobre-acento: #ffffff; --acento2: #a6740a; }
+.palco-area { background: radial-gradient(ellipse at 50% 40%, #1d3a30, #050b09 75%); }
+:root[data-theme="light"] .palco-area { background: radial-gradient(ellipse at 50% 40%, #ffffff, #d6e6dd 80%); }
+.logo { background: linear-gradient(140deg, #3fd68f, #c99a1a); }
+#carregando { background: radial-gradient(circle at 50% 42%, #1d3a30, var(--bg) 60%); }
+.rot.evento span { font-size: .72rem; text-align: center; transform: translate(-50%, -100%); }
