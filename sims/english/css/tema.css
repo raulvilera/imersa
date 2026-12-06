@@ -1,0 +1,22 @@
+/* English World 3D — cores do simulador (sobre a base comum) */
+:root { --bg: #0b0f1c; --bg2: #0f1424; --card: #151b2e; --card2: #1b2339; --borda: #2d3a5c; --borda-suave: #222c47; --txt: #eef2fb; --muted: #a2aed0; --acento: #ff5a6e; --sobre-acento: #2a0008; --acento2: #4fb3ff; --rot-bg: rgba(11,15,28,.82); }
+:root[data-theme="light"] { --bg: #eff2f9; --bg2: #f9fafd; --card: #ffffff; --card2: #eef2fa; --borda: #d2d9ea; --borda-suave: #e3e8f3; --txt: #121a2e; --muted: #58627f; --acento: #c8233a; --sobre-acento: #ffffff; --acento2: #1769c2; }
+.palco-area { background: radial-gradient(ellipse at 50% 40%, #1e2a4a, #05070e 75%); }
+:root[data-theme="light"] .palco-area { background: radial-gradient(ellipse at 50% 40%, #ffffff, #d6deef 80%); }
+.logo { background: linear-gradient(140deg, #ff5a6e, #2f6fe0); }
+#carregando { background: radial-gradient(circle at 50% 42%, #1e2a4a, var(--bg) 60%); }
+.rot.evento span { font-size: .72rem; text-align: center; transform: translate(-50%, -100%); }
+.rot.palavra span { font-size: .9rem; font-weight: 800; transform: translate(-50%, 0); background: rgba(10,16,30,.75); }
+.rot.palavra-lado span { font-size: .85rem; font-weight: 800; background: rgba(10,16,30,.78); }
+.rot.digital span { font-family: ui-monospace, monospace; font-size: 1.5rem; padding: 4px 14px; letter-spacing: .08em; background: #0c1220; color: #7dffb0; transform: translate(-50%, 0); }
+.rot.rua span { background: none; border: 0; color: #e8ecf2; font-size: .66rem; text-shadow: 0 1px 2px #000; text-transform: uppercase; letter-spacing: .06em; }
+.rot.lugar span { font-size: .74rem; }
+.rot.tipo span { background: none; border: 0; font-size: .7rem; color: var(--muted); transform: translate(-50%, 0); }
+.palavra-g { font-size: 2rem; margin: 2px 0 4px; }
+.palavra-g .art { color: var(--muted); font-weight: 500; font-size: 1.3rem; }
+.ouvir { margin: 4px 4px 0 0; }
+.acoes-prog { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.acoes-prog .btn { flex: 1; }
+ol.direcoes { padding-left: 20px; margin: 10px 0; line-height: 1.7; font-weight: 600; }
+.legenda-tipos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: .78rem; color: var(--muted); }
+.legenda-tipos i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
