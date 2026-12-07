@@ -148,7 +148,12 @@ function topo(){
  const nav = $('#nav'), who = $('#who'), tb = $('#tabbar'), av = $('#aviso');
  av.hidden = !CFG.aviso; av.textContent = CFG.aviso || '';
  document.body.classList.toggle('logado', !!S.user);
- if (!S.user) { nav.innerHTML = ''; who.innerHTML = ''; tb.hidden = true; tb.innerHTML = ''; return; }
+ if (!S.user) { nav.innerHTML = ''; tb.hidden = true; tb.innerHTML = '';
+  const lp = VIEW === 'entrar';
+  nav.innerHTML = lp ? '<div class="lpnav"><a href="#recursos">Recursos</a><a href="#galeria">Simuladores</a><a href="#cadastro">Criar acesso</a></div>' : '';
+  who.innerHTML = lp ? '<button class="btn" id="tentrar">' + icoDigital + 'Entrar</button>' : '';
+  if (lp) $('#tentrar').onclick = () => { const b = $('#bentrar'); if (b) { scrollTo({top: 0, behavior: 'smooth'}); b.click(); } };
+  return; }
  const p = S.user.perfil, atual = VIEW === 'player' ? 'explorar' : VIEW;
  nav.innerHTML = NAV[p].map(([k, n]) => '<button data-v="' + k + '" aria-current="' + (atual === k) + '">' + n + '</button>').join('');
  const contaAtiva = ['conta', 'dados', 'admin'].includes(atual) || (atual === 'planos' && p === 'prof');
@@ -169,25 +174,48 @@ $('#home').onclick = () => ir(S.user ? 'explorar' : 'entrar');
 /* ---------- entrada e cadastro com LGPD ---------- */
 function entrar(){
  const nT = TEMAS.length, nS = SIMS.length, nC = TEMAS.filter(t => t.sims.length).length;
- app.innerHTML = `<section class="wrap band"><div class="hero">
-  <div><h1>Aprender explorando em 3D</h1>
-   <p style="font-size:18px">Simuladores 3D completos, com modelos reais e conteúdo aprofundado, organizados pela BNCC. Cada pessoa entra no ambiente feito para ela: professor ou estudante, do Ensino Fundamental ao Médio.</p>
-   <div class="nums"><div><b>${nS}</b><span>simuladores completos</span></div><div><b>${nC}</b><span>temas da BNCC cobertos</span></div><div><b>${DISC.length}</b><span>agentes especialistas</span></div></div>
-   <div class="row"><a class="btn pri" href="#cadastro">Criar meu acesso</a><button class="btn" id="bentrar">${icoDigital}Entrar com a digital</button></div><div id="ts-l" style="margin-top:10px"></div><p class="note" id="lerr" role="alert" style="color:var(--bad)"></p></div>
-  <div class="vitrine">${SIMS.slice(0, 5).map((m, i) => '<figure class="v' + i + '"><img src="capas/' + m.id + '.jpg" alt="Tela do ' + esc(m.nome) + '"><figcaption>' + esc(m.nome) + '</figcaption></figure>').join('')}</div></div></section>
- <section class="wrap band" style="padding-top:0"><div class="grid feat">
-  <div class="card"><h3>Modelos reais, conteúdo de verdade</h3><p class="muted small">Modelos anatômicos, texturas reais de planetas, circuitos com medidores, microrganismos em 3D. Cada estrutura com imagem e explicação.</p></div>
-  <div class="card"><h3>Um especialista por disciplina</h3><p class="muted small">Agentes de IA fazem a curadoria de cada área e conversam com o estudante na linguagem da idade, sem pedir dados pessoais.</p></div>
-  <div class="card"><h3>Alinhado à BNCC</h3><p class="muted small">Cada simulador está ligado aos temas e habilidades da Base Nacional Comum Curricular.</p></div>
-  <div class="card"><h3>Feito para o professor</h3><p class="muted small">Turmas, relatórios por habilidade, gerador de atividades e roteiros de novos simuladores.</p></div></div></section>
- <section class="wrap band" id="cadastro"><div class="card"><h2>Criar acesso</h2><p class="muted">O perfil que você escolher define o ambiente que abre a cada entrada.</p>
+ const VITR = ['planeta-terra', 'laboratorio-quimica', 'matematica', 'arte', 'leitura', 'linha-do-tempo'].filter(id => SM[id]);
+ const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+ const FEAT = [
+  ['<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>', 'Modelos reais em 3D', 'Anatomia, planetas com texturas reais, circuitos com medidores e microrganismos. Toque em cada estrutura para ver o que é.'],
+  ['<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8 11h8M8 14h5"/>', 'Um tutor por disciplina', 'Agentes de IA explicam na linguagem de cada idade, sem pedir dados pessoais.'],
+  ['<path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/>', 'Alinhado à BNCC', nC + ' temas da Base Nacional Comum Curricular ligados a simuladores, do 1º ano ao Ensino Médio.'],
+  ['<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>', 'Feito para o professor', 'Turmas, relatórios por habilidade, gerador de atividades e roteiros de aula prontos.']];
+ app.innerHTML = `<section class="wrap lp-hero">
+  <div>
+   <span class="eyebrow"><i></i>Simuladores 3D · BNCC</span>
+   <h1>Aprender explorando <span class="grad">em 3D</span></h1>
+   <p class="lead">Simuladores completos, com modelos reais e conteúdo aprofundado. Professor e estudante entram cada um no seu ambiente, do Ensino Fundamental ao Médio.</p>
+   <div class="cta"><a class="btn pri" href="#cadastro">Criar meu acesso</a><button class="btn" id="bentrar">${icoDigital}Entrar com a digital</button></div>
+   <div id="ts-l" style="margin-top:10px"></div><p class="note" id="lerr" role="alert" style="color:var(--bad);margin:8px 0 0"></p>
+   <div class="stats"><div><b>${nS}</b><span>simuladores completos</span></div><div><b>${nC}</b><span>temas da BNCC</span></div><div><b>${DISC.length}</b><span>tutores de IA</span></div></div>
+  </div>
+  <div class="holo" aria-hidden="true">
+   <div class="tela">${VITR.map((id, i) => '<img src="capas/' + id + '.jpg" alt=""' + (i ? ' loading="lazy"' : ' class="on"') + '>').join('')}
+    <div class="leg"><div><b id="vnome">${esc(SM[VITR[0]].nome)}</b><span id="vdisc">${SM[VITR[0]].disc.map(d => DM[d].nome).join(' · ')}</span></div><div class="pontos">${VITR.map((_, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('')}</div></div></div>
+   <div class="flt f1"><span class="ic">${svg('<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>')}</span><span><b>Gire, aproxime, explore</b>Toque e arraste em qualquer modelo</span></div>
+   <div class="flt f2"><span class="ic">${svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>')}</span><span><b>Tutor de IA</b>Tira dúvidas na hora</span></div>
+   <div class="flt f3"><span class="ic">${svg('<path d="M12 11v3a7 7 0 0 1-1 3.5M8.5 7.5A5 5 0 0 1 17 11v1.5M9 11a3 3 0 0 1 6 0v2a10 10 0 0 1-1.4 5.2"/>')}</span><span><b>Entrada pela digital</b>Sem senha para lembrar</span></div>
+  </div></section>
+ <section class="wrap band" id="recursos"><div class="sec-h"><span class="eyebrow"><i></i>Por que a Imersa</span><h2 style="margin-top:14px">Ciência que se vê, se toca e se gira</h2><p>Cada simulador junta modelo 3D, explicação, quiz e desafio num só lugar.</p></div>
+  <div class="feat4">${FEAT.map(([i, t, d]) => '<div class="card"><div class="ic">' + svg(i) + '</div><h3>' + t + '</h3><p>' + d + '</p></div>').join('')}</div></section>
+ <section class="wrap band" id="galeria" style="padding-top:0"><div class="sec-h"><h2>${nS} simuladores, ${DISC.length} disciplinas</h2><p>De Ciências e Matemática a Arte, Filosofia e Educação Financeira.</p></div>
+  <div class="galeria">${['planeta-terra', 'laboratorio-quimica', 'matematica', 'linha-do-tempo', 'arte', 'financeira', 'robotica', 'leitura'].map(id => SM[id]).filter(visivel).map(m => '<figure><img src="capas/' + m.id + '.jpg" alt="" loading="lazy"><figcaption>' + esc(m.nome) + '<span>' + m.disc.map(d => DM[d].nome).join(' · ') + '</span></figcaption></figure>').join('')}</div></section>
+ <section class="wrap band" id="cadastro"><div class="cad"><div><span class="eyebrow"><i></i>Comece agora</span><h2 style="margin-top:14px">Crie seu acesso em 1 minuto</h2><p class="muted">O perfil que você escolher define o ambiente que abre a cada entrada.</p>
+  <ol class="passos"><li><div><b>Escolha o perfil</b><span>Estudante ou professor.</span></div></li><li><div><b>Preencha o básico</b><span>Só o necessário, conforme a LGPD e o ECA Digital.</span></div></li><li><div><b>Confirme com a digital</b><span>Ou com o Face ID ou o PIN do aparelho. Sem senha.</span></div></li></ol></div>
+  <div class="card">
   <form class="form" id="fc" novalidate>
    <div class="perfil" role="group" aria-label="Perfil">
     <button type="button" data-p="aluno" aria-pressed="false"><b>Estudante</b><span class="small muted">Simuladores, questões e tutor</span></button>
     <button type="button" data-p="prof" aria-pressed="false"><b>Professor</b><span class="small muted">Turmas, quizzes 3D e relatórios</span></button>
     <button type="button" disabled aria-pressed="false"><b>Escola</b><span class="small muted">Em breve: licenças em volume</span></button></div>
    <div id="campos"></div>
-  </form></div></section>`;
+  </form></div></div></section>`;
+ /* vitrine: troca o simulador em destaque a cada 4 s */
+ { const imgs = $$('.tela img'), pts = $$('.pontos i'); let k = 0;
+   if (imgs.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const tm = setInterval(() => { if (!document.body.contains(imgs[0])) return clearInterval(tm);
+    imgs[k].classList.remove('on'); pts[k].classList.remove('on'); k = (k + 1) % imgs.length; imgs[k].classList.add('on'); pts[k].classList.add('on');
+    const m = SM[imgs[k].getAttribute('src').slice(6, -4)]; if (m) { $('#vnome').textContent = m.nome; $('#vdisc').textContent = m.disc.map(d => DM[d].nome).join(' · '); } }, 4000); } }
  $('#bentrar').onclick = async () => { const b = $('#bentrar'); b.disabled = true; $('#lerr').textContent = '';
   try { await entrarComDigital('#ts-l'); FILTRO = null; ir('explorar'); sincroniza().catch(() => {}); }
   catch (e) { $('#lerr').textContent = e.message; b.disabled = false; } };
