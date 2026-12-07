@@ -65,3 +65,19 @@ Acesso pelo menu da conta (perfil Professor) ou pelo link no rodapé (`#admin`).
 - **Planos e preços**, **Usuários** (conta do aparelho) e **Configurações** (aviso no topo, senha, exportar/importar `dados/config.json`).
 
 Limite desta versão: sem servidor, cada cadastro, ocorrência e configuração fica no aparelho. Configurações valem para todos quando publicadas em `dados/config.json`. Gestão real de usuários e pagamentos exige backend (ex.: Supabase + meio de pagamento).
+
+## Pagamentos (Mercado Pago)
+
+Funções de servidor em `api/` (Vercel):
+
+| Rota | O que faz |
+|---|---|
+| `POST /api/checkout` | Cria a cobrança: **cartão com renovação mensal automática** (assinatura `preapproval`) ou **1 mês por Pix, boleto ou cartão** (Checkout Pro). Preço vem de `dados/config.json`. |
+| `POST /api/status` | Consulta no Mercado Pago o que está pago e ativo para aquele acesso. |
+| `POST /api/cancelar` | Cancela a renovação mensal (somente a do próprio acesso). |
+| `GET /api/admin` | Assinaturas e pagamentos para a área administrativa (cabeçalho `x-admin-key`). |
+| `GET /api/saude` | Confere se a chave do Mercado Pago está funcionando. |
+
+Variáveis de ambiente no Vercel (nunca no código): `MP_ACCESS_TOKEN` (Access Token de produção) e `ADMIN_KEY`.
+
+O Mercado Pago é a fonte da verdade: não há banco de dados. Cada navegador guarda um identificador aleatório e a lista das suas compras; o acesso pode ser levado a outro aparelho pelo "link de acesso" em Planos.

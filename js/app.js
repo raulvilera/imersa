@@ -52,7 +52,7 @@ const ico = k => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + IC
 
 const SEG = [{id:'ini', nome:'Anos iniciais', anos:[1,2,3,4,5]}, {id:'fin', nome:'Anos finais', anos:[6,7,8,9]}, {id:'em', nome:'Ensino Médio', anos:[10,11,12]}];
 const segDe = a => SEG.find(s => s.anos.includes(a)) || SEG[2];
-const temSim = sim => S.ass.completo || S.ass.prof || S.ass.temas.includes(sim.id) || sim.disc.some(d => S.ass.discs.includes(d));
+const temSim = sim => liberaPago(sim) || S.ass.completo || S.ass.prof || S.ass.temas.includes(sim.id) || sim.disc.some(d => S.ass.discs.includes(d));
 const ehProf = () => S.user && S.user.perfil === 'prof';
 const idade = () => S.user && S.user.nasc ? new Date().getFullYear() - S.user.nasc : 99;
 const guiado = () => !ehProf() && (idade() < 12 || (S.user.ano || 9) <= 5);
@@ -198,35 +198,129 @@ function lista(){
 }
 function abrirSim(m){ if (temSim(m)) ir('player', m.id); else assinar(m); }
 
-/* ---------- assinatura (demonstração) ---------- */
+/* ---------- planos e preços ---------- */
 const NPLANO = {tema:'Só este simulador', disc:'Toda a disciplina', completo:'Todas as disciplinas', prof:'Plano Professor'};
 const PRECOS = new Proxy({}, {get: (_, k) => [NPLANO[k], reais(CFG.precos[k]) + '/mês']});
-function assinar(m){
+/* ---------- pagamento (Mercado Pago, pelas funções /api do servidor) ---------- */
+const KP = 'imersa.pagamentos';
+const API_OK = /(^|\.)imersa[a-z0-9-]*\.vercel\.app$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const SITE = 'https://imersa.vercel.app';
+const novoRef = () => { const a = new Uint8Array(18); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 56]).join(''); };
+let PAG = {ref: null, email: '', compras: [], itens: [], consultado: null};
+try { PAG = Object.assign(PAG, JSON.parse(localStorage.getItem(KP) || '{}')); } catch (e) {}
+const salvaPag = () => { try { localStorage.setItem(KP, JSON.stringify(PAG)); } catch (e) {} };
+const pagos = () => (PAG.itens || []).filter(i => i.ativo);
+function liberaPago(sim){
+ return pagos().some(i => i.tipo === 'completo' || i.tipo === 'prof' || (i.tipo === 'tema' && i.alvo === sim.id) || (i.tipo === 'disc' && sim.disc.includes(i.alvo)));
+}
+async function api(caminho, dados){
+ const r = await fetch('/api/' + caminho, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados)});
+ const j = await r.json().catch(() => ({}));
+ if (!r.ok) throw new Error(j.erro || 'Não foi possível falar com o servidor de pagamento.');
+ return j;
+}
+async function sincroniza(){
+ if (!API_OK || !PAG.ref || !(PAG.compras.length || PAG.email)) return false;
+ const j = await api('status', {ref: PAG.ref, email: PAG.email, compras: PAG.compras.map(c => ({ext: c.ext, pre: c.pre}))});
+ PAG.itens = j.itens || []; PAG.consultado = j.consultado; salvaPag(); return true;
+}
+const nomePlano = i => NPLANO[i.tipo] + (i.tipo === 'disc' && DM[i.alvo] ? ': ' + DM[i.alvo].nome : i.tipo === 'tema' && SM[i.alvo] ? ': ' + SM[i.alvo].nome : '');
+const dataBR = s => s ? new Date(s).toLocaleDateString('pt-BR') : '';
+const ST = {authorized: ['Ativa', 'ok'], pending: ['Aguardando pagamento', 'av'], paused: ['Pausada', 'av'], cancelled: ['Cancelada', 'no'], approved: ['Pago', 'ok'], in_process: ['Em análise', 'av'], rejected: ['Recusado', 'no'], refunded: ['Devolvido', 'no'], charged_back: ['Contestado', 'no']};
+/* código para levar o acesso a outro aparelho */
+const codigoAcesso = () => btoa(unescape(encodeURIComponent(JSON.stringify({r: PAG.ref, e: PAG.email, c: PAG.compras.map(c => [c.ext, c.pre || ''])})))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function importaCodigo(cod){
+ try { const o = JSON.parse(decodeURIComponent(escape(atob(cod.replace(/-/g, '+').replace(/_/g, '/')))));
+  if (!/^[A-Za-z0-9]{20,64}$/.test(o.r)) return false;
+  PAG.ref = o.r; PAG.email = o.e || PAG.email; const ja = new Set(PAG.compras.map(c => c.ext));
+  (o.c || []).forEach(([ext, pre]) => { if (typeof ext === 'string' && ext.startsWith('imersa:' + o.r + ':') && !ja.has(ext)) PAG.compras.push({ext, pre: pre || null, quando: hoje()}); });
+  salvaPag(); return true; } catch (e) { return false; }
+}
+
+function assinar(m, so){
  const d0 = m.disc[0];
- const ops = ehProf() ? [['prof', 'Todos os simuladores, gerador de atividades, roteiros e relatórios de até 5 turmas']]
-  : [['tema', esc(m.nome)], ['disc', 'Todos os simuladores de ' + DM[d0].nome], ['completo', 'Todos os simuladores da plataforma']];
- modal.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">Assinar ' + esc(m.nome) + '</h2><p class="muted">' + esc(m.resumo) + '</p><ul class="small">' + m.destaques.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
-  ops.map(([k, d], i) => '<label class="opcao"><input type="radio" name="pl" value="' + k + '"' + (i ? '' : ' checked') + '><span><b>' + PRECOS[k][0] + ' · ' + PRECOS[k][1] + '</b><br><span class="small muted">' + d + '</span></span></label>').join('') +
-  '<p class="note">Demonstração: nenhuma cobrança é feita. Na versão comercial, o pagamento será por Pix, cartão ou boleto.</p><div class="row"><button class="btn pri" id="ok">Assinar (demonstração)</button><button class="btn" id="cx">Cancelar</button></div></div>';
+ let ops = ehProf() ? [['prof', 'prof', '', 'Todos os simuladores, gerador de atividades, roteiros e relatórios de até 5 turmas']]
+  : [['tema', 'tema', m.id, esc(m.nome)], ['disc', 'disc', d0, 'Todos os simuladores de ' + DM[d0].nome], ['completo', 'completo', '', 'Todos os simuladores da plataforma']];
+ if (so) ops = ops.filter(o => o[0] === so);
+ const emailIni = PAG.email || (S.user && (S.user.email || (S.user.consent && S.user.consent.responsavel))) || '';
+ modal.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">Assinar ' + esc(m.nome) + '</h2><p class="muted">' + esc(m.resumo) + '</p>' +
+  '<fieldset style="border:0;padding:0;margin:0"><legend class="small" style="font-weight:700;margin-bottom:6px">Plano</legend>' +
+  ops.map(([k, t, a, d], i) => '<label class="opcao"><input type="radio" name="pl" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + PRECOS[k][0] + ' · ' + PRECOS[k][1] + '</b><br><span class="small muted">' + d + '</span></span></label>').join('') + '</fieldset>' +
+  '<fieldset style="border:0;padding:0;margin:10px 0 0"><legend class="small" style="font-weight:700;margin-bottom:6px">Forma de pagamento</legend>' +
+  '<label class="opcao"><input type="radio" name="mt" value="cartao" checked><span><b>Cartão de crédito · renova sozinho todo mês</b><br><span class="small muted">Cobrança mensal automática. Cancele quando quiser em Planos.</span></span></label>' +
+  '<label class="opcao"><input type="radio" name="mt" value="avulso"><span><b>Pix, boleto ou cartão · paga 1 mês</b><br><span class="small muted">Acesso por 31 dias a partir da confirmação. Sem renovação automática.</span></span></label></fieldset>' +
+  '<label class="f" style="margin-top:10px">' + (ehProf() || idade() >= 18 ? 'Seu e-mail' : 'E-mail do responsável que vai pagar') + '<input type="email" id="pem" value="' + esc(emailIni) + '" autocomplete="email" style="width:100%;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px"></label>' +
+  '<p class="note">Você será levado ao ambiente seguro do Mercado Pago. Os dados do cartão não passam pela Imersa.</p><p class="note" id="perr" role="alert" style="color:var(--bad)"></p>' +
+  '<div class="row"><button class="btn pri" id="ok">' + (API_OK ? 'Ir para o pagamento' : 'Abrir o site para pagar') + '</button><button class="btn" id="cx">Cancelar</button></div></div>';
  modal.hidden = false; $('#ok').focus();
  $('#cx').onclick = () => modal.hidden = true;
- $('#ok').onclick = () => { const k = $('input[name=pl]:checked', modal).value;
-  if (k === 'tema') S.ass.temas.push(m.id); if (k === 'disc') S.ass.discs.push(d0); if (k === 'completo') S.ass.completo = true; if (k === 'prof') S.ass.prof = true;
-  S.ass.desde = S.ass.desde || hoje(); salva(); modal.hidden = true; ir('player', m.id); };
+ $('#ok').onclick = async () => {
+  if (!API_OK) { window.open(SITE, '_blank', 'noopener'); return; }
+  const [k, tipo, alvo] = ops[+$('input[name=pl]:checked', modal).value], metodo = $('input[name=mt]:checked', modal).value, email = $('#pem').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('#perr').textContent = 'Informe um e-mail válido.'; return; }
+  const ok = $('#ok'); ok.disabled = true; ok.textContent = 'Preparando o pagamento…'; $('#perr').textContent = '';
+  try {
+   if (!PAG.ref) PAG.ref = novoRef(); PAG.email = email;
+   const j = await api('checkout', {tipo, alvo, metodo, email, ref: PAG.ref});
+   PAG.compras = PAG.compras.filter(c => c.ext !== j.ext || c.pre !== (j.modo === 'mensal' ? j.id : null));
+   PAG.compras.push({ext: j.ext, pre: j.modo === 'mensal' ? j.id : null, modo: j.modo, quando: hoje(), sim: m.id}); salvaPag();
+   location.href = j.url;
+  } catch (e) { $('#perr').textContent = e.message; ok.disabled = false; ok.textContent = 'Ir para o pagamento'; }
+ };
 }
 modal.onclick = e => { if (e.target === modal) modal.hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.hidden = true; });
 
 function planos(){
- const a = S.ass, lst = [];
- if (a.prof) lst.push(['Plano Professor', () => a.prof = false]); if (a.completo) lst.push(['Todas as disciplinas', () => a.completo = false]);
- a.discs.forEach(d => lst.push(['Disciplina: ' + DM[d].nome, () => a.discs = a.discs.filter(x => x !== d)]));
- a.temas.filter(id => SM[id]).forEach(id => lst.push(['Simulador: ' + SM[id].nome, () => a.temas = a.temas.filter(x => x !== id)]));
+ const a = S.ass, adm = [];
+ if (a.prof) adm.push('Plano Professor'); if (a.completo) adm.push('Todas as disciplinas');
+ a.discs.forEach(d => adm.push('Disciplina: ' + DM[d].nome)); a.temas.filter(id => SM[id]).forEach(id => adm.push('Simulador: ' + SM[id].nome));
  const cards = (ehProf() ? ['prof'] : ['tema', 'disc', 'completo']).map(k => '<div class="card plano"><h3>' + PRECOS[k][0] + '</h3><div class="preco">' + PRECOS[k][1].replace('/mês', '<span class="small muted">/mês</span>') + '</div><p class="small muted">' +
-  {tema:'Um simulador completo, com tutor de IA com limite de uso.', disc:'Todos os simuladores de uma disciplina.', completo:'Todos os simuladores da plataforma, com tutor e correção de dissertativas.', prof:'Todos os simuladores, gerador de atividades, roteiros e relatórios de até 5 turmas.'}[k] + '</p><p class="small">Anual com desconto de cerca de 2 meses.</p></div>').join('');
- app.innerHTML = '<section class="wrap band"><h1>Planos</h1><p class="muted">Preços de lançamento propostos. Demonstração: nenhuma cobrança é feita.</p><div class="grid">' + cards + '</div><h2 style="margin-top:32px">Minhas assinaturas</h2><div id="mass"></div></section>';
- $('#mass').innerHTML = lst.length ? '<div class="card">' + lst.map((x, i) => '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ln)"><span>' + esc(x[0]) + '</span><button class="btn" data-i="' + i + '">Cancelar</button></div>').join('') + '</div>' : '<div class="empty">Você ainda não tem assinaturas. Escolha um simulador.</div>';
- $$('#mass button').forEach(b => b.onclick = () => { lst[+b.dataset.i][1](); salva(); planos(); });
+  {tema:'Um simulador completo, com tutor de IA com limite de uso.', disc:'Todos os simuladores de uma disciplina.', completo:'Todos os simuladores da plataforma, com tutor e correção de dissertativas.', prof:'Todos os simuladores, gerador de atividades, roteiros e relatórios de até 5 turmas.'}[k] + '</p>' +
+  (k === 'tema' || k === 'disc' ? '<p class="small">Escolha o simulador no catálogo para assinar.</p>' : '<button class="btn pri" data-k="' + k + '">Assinar</button>') + '</div>').join('');
+ app.innerHTML = '<section class="wrap band"><h1>Planos</h1><p class="muted">Pague com cartão (renovação mensal automática) ou com Pix, boleto ou cartão para 1 mês. Pagamento processado pelo Mercado Pago.</p><div class="grid">' + cards + '</div>' +
+  '<div class="row" style="justify-content:space-between;margin-top:32px"><h2 style="margin:0">Minhas assinaturas</h2><button class="btn" id="psync">' + ico('recarga') + ' Atualizar</button></div><div id="mass" style="margin-top:12px"></div><div id="mcod"></div></section>';
+ $$('[data-k]', app).forEach(b => b.onclick = () => assinar(Object.assign({}, SIMS[0], {nome: 'a Imersa', resumo: b.dataset.k === 'prof' ? 'Acesso de professor a toda a plataforma.' : 'Acesso a todos os simuladores da plataforma.'}), b.dataset.k));
+ const pinta = (msg) => {
+  const L = PAG.itens || [];
+  $('#mass').innerHTML = (msg ? '<p class="note">' + msg + '</p>' : '') + (L.length || adm.length ? '<div class="card scroll"><table><thead><tr><th>Plano</th><th>Forma</th><th>Situação</th><th>Validade</th><th></th></tr></thead><tbody>' +
+   L.map(i => { const s = ST[i.status] || [i.status, 'av']; return '<tr><td><b>' + esc(nomePlano(i)) + '</b></td><td class="small">' + (i.modo === 'mensal' ? 'Cartão, renova todo mês' : 'Pagamento de 1 mês') + '</td><td><span class="st ' + (i.ativo ? 'ok' : s[1]) + '">' + (i.ativo && i.modo === 'avulso' ? 'Ativo' : s[0]) + '</span></td>' +
+    '<td class="small">' + (i.ate ? (i.modo === 'mensal' && i.ativo ? 'Próxima cobrança perto de ' : 'Até ') + dataBR(i.ate) : '') + '</td><td>' +
+    (i.modo === 'mensal' && ['authorized', 'pending', 'paused'].includes(i.status) ? '<button class="btn" data-cancela="' + esc(i.id) + '">Cancelar renovação</button>' : '') + '</td></tr>'; }).join('') +
+   adm.map(n => '<tr><td><b>' + esc(n) + '</b></td><td class="small">Liberação do administrador</td><td><span class="st ok">Ativo</span></td><td></td><td></td></tr>').join('') + '</tbody></table></div>'
+   : '<div class="empty">Você ainda não tem assinaturas. Escolha um simulador no catálogo.</div>');
+  $$('[data-cancela]', app).forEach(b => b.onclick = async () => {
+   if (!confirmar('Cancelar a renovação? O acesso termina e não haverá novas cobranças.')) return;
+   b.disabled = true; try { await api('cancelar', {ref: PAG.ref, id: b.dataset.cancela}); await sincroniza(); pinta('Renovação cancelada.'); } catch (e) { pinta(esc(e.message)); } });
+  $('#mcod').innerHTML = PAG.ref && PAG.compras.length ? '<div class="card" style="margin-top:16px"><h3>Usar em outro aparelho</h3><p class="small muted">Abra este link no outro aparelho (celular, computador da escola) para levar as suas assinaturas. Não compartilhe com outras pessoas.</p><div class="row"><button class="btn" id="ccp">Copiar link de acesso</button><span class="note" id="ccm"></span></div></div>' : '';
+  const ccp = $('#ccp'); if (ccp) ccp.onclick = async () => { const u = SITE + '/?acesso=' + codigoAcesso(); try { await navigator.clipboard.writeText(u); $('#ccm').textContent = 'Link copiado.'; } catch (e) { prompt('Copie o link:', u); } };
+ };
+ pinta(API_OK ? '' : 'Os pagamentos funcionam no site imersa.vercel.app.');
+ const sync = async () => { if (!API_OK) return; $('#psync').disabled = true; try { if (await sincroniza()) pinta(PAG.consultado ? 'Situação conferida com o Mercado Pago às ' + new Date(PAG.consultado).toLocaleTimeString('pt-BR', {timeStyle: 'short'}) + '.' : ''); } catch (e) { pinta(esc(e.message)); } $('#psync').disabled = false; };
+ $('#psync').onclick = sync; if (PAG.compras.length) sync();
+}
+const confirmar = t => window.confirm(t);
+/* volta do Mercado Pago (?pagamento=...) e link de outro aparelho (?acesso=...) */
+async function retornoPagamento(){
+ const q = new URLSearchParams(location.search), st = q.get('pagamento'), cod = q.get('acesso');
+ if (!st && !cod) return;
+ history.replaceState(null, '', location.pathname + location.hash);
+ if (cod && !importaCodigo(cod)) return avisoPag('Link de acesso inválido.', false);
+ if (st === 'falhou') return avisoPag('O pagamento não foi concluído. Você pode tentar de novo quando quiser.', false);
+ avisoPag('Confirmando o pagamento com o Mercado Pago…', null);
+ for (let i = 0; i < 6; i++) {
+  try { await sincroniza(); } catch (e) {}
+  if (pagos().length) { avisoPag('Pagamento confirmado! Seus simuladores já estão liberados.', true); if (VIEW === 'explorar') explorar(); return; }
+  await new Promise(r => setTimeout(r, 2500));
+ }
+ avisoPag(st === 'pendente' || (PAG.itens || []).some(i => ['pending', 'in_process'].includes(i.status)) ? 'Pagamento recebido e aguardando confirmação (Pix e boleto podem levar alguns minutos; boleto até 2 dias úteis). O acesso é liberado sozinho: veja em Planos.' : (cod ? 'Acesso carregado. Se houver assinatura ativa, ela aparece em Planos.' : 'Ainda não recebemos a confirmação. Confira em Planos em alguns minutos.'), false);
+}
+function avisoPag(txt, ok){
+ let t = $('#tpag'); if (!t) { t = document.createElement('div'); t.id = 'tpag'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+ t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;width:min(560px,92vw);box-sizing:border-box;padding:12px 16px;border-radius:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;background:' + (ok ? 'var(--ok)' : ok === false ? 'var(--ink)' : 'var(--pri)') + ';color:#fff';
+ t.innerHTML = '<span style="flex:1">' + esc(txt) + '</span>' + (ok === null ? '' : '<button class="btn" style="min-height:34px;color:var(--ink)">OK</button>');
+ const b = $('button', t); if (b) b.onclick = () => t.remove();
+ if (ok) setTimeout(() => t.remove(), 8000);
 }
 
 /* ---------- simulador em tela cheia, com tutor ao lado ---------- */
@@ -415,14 +509,14 @@ let ADM = 'painel';
 function admin(aba){
  if (aba) ADM = aba;
  if (!admLiberado()) return admEntrar();
- const ABAS = [['painel', 'Painel', 'prog'], ['sims', 'Simuladores', 'sims'], ['verificar', 'Verificar simuladores', 'recarga'], ['ocorr', 'Ocorrências', 'alerta'], ['precos', 'Planos e preços', 'planos'], ['usuarios', 'Usuários', 'turmas'], ['config', 'Configurações', 'adm']];
+ const ABAS = [['painel', 'Painel', 'prog'], ['sims', 'Simuladores', 'sims'], ['verificar', 'Verificar simuladores', 'recarga'], ['pag', 'Pagamentos', 'planos'], ['ocorr', 'Ocorrências', 'alerta'], ['precos', 'Planos e preços', 'prog'], ['usuarios', 'Usuários', 'turmas'], ['config', 'Configurações', 'adm']];
  const nO = ocorr().length;
  app.innerHTML = '<section class="wrap band"><div class="row" style="justify-content:space-between;margin-bottom:18px"><div><span class="tag ia">Administrador</span><h1 style="margin:6px 0 0">Área administrativa</h1></div><div class="row">' + (S.user ? '<button class="btn" id="avolta">Ir para a plataforma</button>' : '<button class="btn" id="avolta">Entrar na plataforma</button>') + '<button class="btn" id="asai">Sair da administração</button></div></div>' +
   '<div class="adm"><nav class="lado" aria-label="Administração">' + ABAS.map(([k, n, i]) => '<button data-a="' + k + '" aria-current="' + (ADM === k) + '">' + ico(i) + n + (k === 'ocorr' && nO ? ' <span class="tag" style="margin-left:auto">' + nO + '</span>' : '') + '</button>').join('') + '</nav><div id="acorpo"></div></div></section>';
  $$('.lado button', app).forEach(b => b.onclick = () => admin(b.dataset.a));
  $('#avolta').onclick = () => { history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
  $('#asai').onclick = () => { try { sessionStorage.removeItem(KS); } catch (e) {} history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
- ({painel: admPainel, sims: admSims, verificar: admVerificar, ocorr: admOcorr, precos: admPrecos, usuarios: admUsuarios, config: admConfig})[ADM]($('#acorpo'));
+ ({pag: admPag, painel: admPainel, sims: admSims, verificar: admVerificar, ocorr: admOcorr, precos: admPrecos, usuarios: admUsuarios, config: admConfig})[ADM]($('#acorpo'));
 }
 function admEntrar(){
  const criar = !CFG.pin;
@@ -503,10 +597,41 @@ function admOcorr(el){
  $('#oc').onclick = async () => { const t = O.map(o => [o.quando, o.sim, o.tipo, o.aparelho, o.msg].join(' | ')).join('\n'); try { await navigator.clipboard.writeText(t); $('#om').textContent = 'Copiado. Você pode colar e me enviar para eu corrigir.'; } catch (e) { $('#om').textContent = 'Não foi possível copiar.'; } };
  $('#ol').onclick = () => { try { localStorage.removeItem(KO); } catch (e) {} admin('ocorr'); };
 }
+function admPag(el){
+ let chave = ''; try { chave = localStorage.getItem('imersa.admkey') || ''; } catch (e) {}
+ const pedeChave = (msg) => {
+  el.innerHTML = '<div class="card" style="max-width:520px"><h3>Pagamentos (Mercado Pago)</h3><p class="muted small">Digite a chave do servidor (ADMIN_KEY) para ver assinaturas e pagamentos reais. Ela fica guardada só neste aparelho.</p>' +
+   '<form class="row" id="fk"><input type="password" name="k" autocomplete="off" placeholder="Chave do servidor" style="flex:1;min-width:200px;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px"><button class="btn pri">Entrar</button></form><p class="note" style="color:var(--bad)">' + (msg || '') + '</p></div>';
+  $('#fk').onsubmit = e => { e.preventDefault(); chave = e.target.elements.k.value.trim(); try { localStorage.setItem('imersa.admkey', chave); } catch (er) {} carrega(); };
+ };
+ const carrega = async () => {
+  if (!API_OK) { el.innerHTML = '<div class="card"><h3>Pagamentos</h3><p>Abra a área administrativa em <a href="' + SITE + '/#admin">imersa.vercel.app</a> para ver os pagamentos.</p></div>'; return; }
+  if (!chave) return pedeChave();
+  el.innerHTML = '<div class="card"><span class="spin"></span> Consultando o Mercado Pago…</div>';
+  try {
+   const r = await fetch('/api/admin', {headers: {'x-admin-key': chave}}); const j = await r.json().catch(() => ({}));
+   if (r.status === 401) { try { localStorage.removeItem('imersa.admkey'); } catch (e) {} chave = ''; return pedeChave('Chave incorreta.'); }
+   if (!r.ok) throw new Error(j.erro || 'Falha ao consultar.');
+   const A = j.assinaturas || [], P = j.pagamentos || [];
+   const ativas = A.filter(a => a.status === 'authorized'), mrr = ativas.reduce((s, a) => s + (+a.valor || 0), 0);
+   const mes = new Date().toISOString().slice(0, 7), doMes = P.filter(p => p.status === 'approved' && String(p.data).slice(0, 7) === mes);
+   const st = s => { const x = ST[s] || [s, 'av']; return '<span class="st ' + x[1] + '">' + x[0] + '</span>'; };
+   el.innerHTML = '<div class="kpis">' + [[ativas.length, 'assinaturas mensais ativas'], [reais(mrr), 'receita recorrente por mês'], [doMes.length, 'pagamentos aprovados neste mês'], [reais(doMes.reduce((s, p) => s + (+p.liquido || +p.valor || 0), 0)), 'recebido neste mês (líquido)']]
+     .map(([v, t]) => '<div class="kpi"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+    '<div class="card scroll" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Assinaturas no cartão</h3><button class="btn" id="kr">' + ico('recarga') + ' Atualizar</button></div>' +
+    (A.length ? '<table><thead><tr><th>Assinante</th><th>Plano</th><th>Valor</th><th>Situação</th><th class="esconde-m">Desde</th><th class="esconde-m">Próxima cobrança</th></tr></thead><tbody>' + A.map(a => '<tr><td class="small">' + esc(a.email) + '</td><td>' + esc(a.tipo ? nomePlano(a) : a.plano) + '</td><td class="n">' + reais(a.valor || 0) + '</td><td>' + st(a.status) + '</td><td class="small esconde-m">' + dataBR(a.criada) + '</td><td class="small esconde-m">' + dataBR(a.proxima) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">Nenhuma assinatura ainda.</p>') + '</div>' +
+    '<div class="card scroll" style="margin-top:16px"><h3>Pagamentos</h3>' +
+    (P.length ? '<table><thead><tr><th>Data</th><th>Pagador</th><th>Plano</th><th>Forma</th><th>Valor</th><th>Situação</th></tr></thead><tbody>' + P.map(p => '<tr><td class="small">' + dataBR(p.data) + '</td><td class="small">' + esc(p.email) + '</td><td>' + esc(p.tipo ? nomePlano(p) : p.plano) + '</td><td class="small">' + ({credit_card: 'Cartão', debit_card: 'Débito', bank_transfer: 'Pix', ticket: 'Boleto', account_money: 'Saldo MP'}[p.metodo] || esc(p.metodo || '')) + '</td><td class="n">' + reais(p.valor || 0) + '</td><td>' + st(p.status) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">Nenhum pagamento ainda.</p>') +
+    '<p class="note">Dados lidos agora do Mercado Pago (' + new Date(j.consultado).toLocaleString('pt-BR') + '). Estornos e saques ficam no painel do Mercado Pago.</p><button class="btn" id="ks">Esquecer a chave neste aparelho</button></div>';
+   $('#kr').onclick = carrega; $('#ks').onclick = () => { try { localStorage.removeItem('imersa.admkey'); } catch (e) {} chave = ''; pedeChave(); };
+  } catch (e) { el.innerHTML = '<div class="card"><p>' + esc(e.message) + '</p><button class="btn" id="kr">Tentar de novo</button></div>'; $('#kr').onclick = carrega; }
+ };
+ carrega();
+}
 function admPrecos(el){
  el.innerHTML = '<div class="card"><h3>Planos e preços</h3><p class="muted small">Valores mensais exibidos na página de planos e na assinatura.</p><form class="form" id="fp">' +
   Object.keys(NPLANO).map(k => '<label class="f">' + NPLANO[k] + ' (R$ por mês)<input type="number" name="' + k + '" min="0" step="0.01" value="' + (+CFG.precos[k]).toFixed(2) + '" inputmode="decimal"></label>').join('') +
-  '<div class="row"><button class="btn pri">Salvar preços</button><span class="note" id="pm"></span></div></form><p class="note" style="margin-top:12px">A cobrança real (Pix, cartão, boleto) depende de um meio de pagamento integrado a um servidor. Nesta versão, as assinaturas são demonstração.</p></div>';
+  '<div class="row"><button class="btn pri">Salvar preços</button><span class="note" id="pm"></span></div></form><p class="note" style="margin-top:12px">Importante: o valor cobrado no Mercado Pago vem do arquivo publicado <code>dados/config.json</code>. Depois de mudar aqui, use Configurações → Baixar configurações e publique o arquivo para o novo preço valer na cobrança.</p></div>';
  $('#fp').onsubmit = e => { e.preventDefault(); const f = e.target.elements; Object.keys(NPLANO).forEach(k => { const v = parseFloat(String(f[k].value).replace(',', '.')); if (v >= 0) CFG.precos[k] = Math.round(v * 100) / 100; }); salvaCfg(); $('#pm').textContent = 'Preços salvos.'; };
 }
 function admUsuarios(el){
@@ -514,7 +639,7 @@ function admUsuarios(el){
  el.innerHTML = '<div class="card"><h3>Usuários</h3><p class="muted small">Nesta versão não há servidor: cada cadastro fica só no aparelho de quem se cadastrou. Por isso a lista abaixo mostra apenas a conta deste aparelho.</p>' +
   (u ? '<div class="scroll"><table><tbody><tr><th>Nome</th><td>' + esc(u.nome) + '</td></tr><tr><th>Perfil</th><td>' + (u.perfil === 'prof' ? 'Professor' : 'Estudante, ' + rotAno(u.ano)) + '</td></tr><tr><th>Criado em</th><td>' + esc(u.criado || '') + '</td></tr><tr><th>Assinaturas</th><td>' + ([S.ass.prof && 'Professor', S.ass.completo && 'Completo'].filter(Boolean).concat(S.ass.discs.map(d => DM[d].nome), S.ass.temas.filter(id => SM[id]).map(id => SM[id].nome)).join(', ') || 'Nenhuma') + '</td></tr><tr><th>Simuladores abertos</th><td>' + Object.keys(S.prog).length + '</td></tr></tbody></table></div>' +
    '<div class="row" style="margin-top:12px"><button class="btn pri" id="ul">Liberar tudo para esta conta</button><button class="btn" id="ur">Remover assinaturas desta conta</button><span class="note" id="um"></span></div>' : '<div class="empty">Nenhuma conta neste aparelho.</div>') + '</div>' +
-  '<div class="card" style="margin-top:16px"><h3>Para gerenciar todos os usuários</h3><p class="small">Ver todas as escolas, professores e estudantes, com assinaturas e pagamentos, exige um servidor com banco de dados e login (por exemplo, Supabase) e um meio de pagamento (por exemplo, Mercado Pago). Com isso, esta tela passa a listar todos os usuários, com busca, bloqueio e histórico de pagamentos.</p></div>';
+  '<div class="card" style="margin-top:16px"><h3>Assinantes reais</h3><p class="small">Quem pagou aparece em <b>Pagamentos</b>, consultado direto no Mercado Pago. Ver todas as escolas, professores e estudantes, com assinaturas e pagamentos, exige um servidor com banco de dados e login (por exemplo, Supabase) e um meio de pagamento (por exemplo, Mercado Pago). Com isso, esta tela passa a listar todos os usuários, com busca, bloqueio e histórico de pagamentos.</p></div>';
  if (!u) return;
  $('#ul').onclick = () => { S.ass.completo = true; if (ehProf()) S.ass.prof = true; S.ass.desde = S.ass.desde || hoje(); salva(); $('#um').textContent = 'Todos os simuladores liberados.'; };
  $('#ur').onclick = () => { S.ass = {temas: [], discs: [], completo: false, prof: false}; salva(); $('#um').textContent = 'Assinaturas removidas.'; };
@@ -537,7 +662,7 @@ function admConfig(el){
 
 const TELAS = {entrar, explorar, planos, player, progresso, turmas, atividades, curadoria, dados, conta, admin};
 try { history.scrollRestoration = 'manual'; } catch (e) {}
-const inicia = () => { if (location.hash === '#admin') return ir('admin'); ir(S.user && S.user.sessao !== false ? 'explorar' : 'entrar'); };
+const inicia = () => { retornoPagamento(); if (PAG.compras.length && !/[?&](pagamento|acesso)=/.test(location.search)) sincroniza().then(ok => { if (ok && VIEW === 'explorar') explorar(); }).catch(() => {}); if (location.hash === '#admin') return ir('admin'); ir(S.user && S.user.sessao !== false ? 'explorar' : 'entrar'); };
 window.addEventListener('hashchange', () => { if (location.hash === '#admin') ir('admin'); });
 $('#lkadm').onclick = e => { e.preventDefault(); history.replaceState(null, '', '#admin'); ir('admin'); };
 inicia();
