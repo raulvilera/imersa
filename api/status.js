@@ -1,26 +1,21 @@
-/* POST /api/status  {ref, email?, compras:[{ext, pre?}]}
-   Consulta o Mercado Pago (a fonte da verdade) e devolve o que está pago e ativo. Nada é guardado no servidor. */
-const {refOk, lerExt, mp, corpo, responde, falha} = require('./_mp');
+/* POST /api/status  (com sessão): situação das compras da conta
+   Lê as compras da conta no banco e confere cada uma no Mercado Pago (a fonte da verdade). */
+const {lerExt, mp, responde, falha} = require('./_mp');
+const {sessao} = require('./_auth');
+const {db} = require('./_db');
 const DIA = 864e5;
 
 module.exports = async (req, res) => {
  if (req.method !== 'POST') return responde(res, 405, {erro: 'Use POST.'});
  try {
-  const b = await corpo(req), ref = b.ref;
-  if (!refOk(ref)) return responde(res, 400, {erro: 'Identificador inválido.'});
+  const u = await sessao(req), ref = u.pay_ref, sql = await db();
   const pre = 'imersa:' + ref + ':', itens = {};
   const meu = s => typeof s === 'string' && s.startsWith(pre) && lerExt(s);
   const poe = (e, dados) => { const x = lerExt(e); const atual = itens[e];
    if (!atual || (dados.ativo && !atual.ativo) || (dados.ativo === atual.ativo && (dados.ate || '') > (atual.ate || ''))) itens[e] = Object.assign({ext: e, tipo: x.tipo, alvo: x.alvo}, dados); };
-  const compras = (Array.isArray(b.compras) ? b.compras : []).filter(c => c && meu(c.ext)).slice(0, 30);
-
-  /* assinaturas mensais no cartão */
-  const pres = new Set(compras.map(c => c.pre).filter(p => typeof p === 'string' && /^[A-Za-z0-9-]{6,64}$/.test(p)));
-  const email = String(b.email || '').trim().toLowerCase();
-  if (/^[^\s@]+@[^\s@]+$/.test(email)) {
-   try { const r = await mp('/preapproval/search?payer_email=' + encodeURIComponent(email) + '&limit=50');
-    (r.results || []).forEach(p => { if (meu(p.external_reference)) pres.add(p.id); }); } catch (e) {}
-  }
+  const linhas = await sql`select ext, pre from compras where usuario_id = ${u.id} order by criado desc limit 60`;
+  const compras = [...new Set(linhas.map(l => l.ext))].filter(meu).map(ext => ({ext}));
+  const pres = new Set(linhas.map(l => l.pre).filter(Boolean));
   for (const id of [...pres].slice(0, 30)) {
    try { const p = await mp('/preapproval/' + encodeURIComponent(id));
     if (!meu(p.external_reference)) continue;

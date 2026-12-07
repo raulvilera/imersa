@@ -1,0 +1,10 @@
+{
+  "name": "imersa",
+  "private": true,
+  "description": "Imersa: simuladores 3D (site estático) e funções de servidor em api/",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@simplewebauthn/server": "13.3.3",
+    "postgres": "3.4.10"
+  }
+}

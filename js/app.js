@@ -1,5 +1,5 @@
 {
-/* ---------- estado (só neste navegador, no protótipo) ---------- */
+/* ---------- estado: conta no servidor; progresso neste navegador ---------- */
 const K = 'imersa.v1';
 const novo = () => ({user:null, ass:{temas:[], discs:[], completo:false, prof:false}, prog:{}, banco:[], cenas:{}});
 let S = novo();
@@ -10,6 +10,75 @@ const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || d
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const app = $('#app'), modal = $('#modal');
 const DISC = window.DISC, DM = Object.fromEntries(DISC.map(d => [d.id, d]));
+/* ---------- conta com digital (passkey): cadastro, entrada e confirmação ---------- */
+const KT = 'imersa.token';
+let TOKEN = ''; try { TOKEN = localStorage.getItem(KT) || ''; } catch (e) {}
+const guardaToken = t => { TOKEN = t || ''; try { t ? localStorage.setItem(KT, t) : localStorage.removeItem(KT); } catch (e) {} };
+const temDigital = () => !!(window.PublicKeyCredential && navigator.credentials && window.SimpleWebAuthnBrowser);
+let TS_KEY = null, TS_PRONTO = null;
+async function chamar(caminho, dados, metodo){
+ const h = {'Content-Type': 'application/json'}; if (TOKEN) h.Authorization = 'Bearer ' + TOKEN;
+ let r; try { r = await fetch('/api/' + caminho, {method: metodo || 'POST', headers: h, body: metodo === 'GET' ? undefined : JSON.stringify(dados || {})}); }
+ catch (e) { throw new Error('Sem conexão com o servidor. Verifique a internet.'); }
+ const j = await r.json().catch(() => ({}));
+ if (r.status === 401 && TOKEN && caminho !== 'admin') { guardaToken(''); }
+ if (!r.ok) { const e = new Error(j.erro || 'Não foi possível concluir. Tente de novo.'); e.status = r.status; e.dados = j; throw e; }
+ return j;
+}
+const apiC = (acao, dados) => chamar('conta', Object.assign({acao}, dados || {}));
+/* mensagens claras para quando a pessoa cancela ou o aparelho não tem leitor */
+function erroDigital(e){
+ const n = e && e.name;
+ if (n === 'NotAllowedError' || n === 'AbortError') return 'A confirmação foi cancelada ou o tempo acabou. Tente de novo.';
+ if (n === 'InvalidStateError') return 'Esta digital já está cadastrada neste aparelho.';
+ if (n === 'NotSupportedError' || n === 'SecurityError') return 'Este navegador não permite entrar pela digital aqui. Atualize o navegador ou use o Chrome ou o Safari.';
+ return (e && e.message) || 'Não foi possível usar a digital.';
+}
+/* Cloudflare Turnstile (anti-robô): só aparece quando a chave estiver configurada */
+function carregaTurnstile(){
+ if (TS_PRONTO) return TS_PRONTO;
+ TS_PRONTO = fetch('/api/conta', {method: 'GET'}).then(r => r.json()).then(j => { TS_KEY = j.turnstile || null; if (!TS_KEY) return false;
+  return new Promise(res => { const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); }); }).catch(() => false);
+ return TS_PRONTO;
+}
+async function tokenHumano(alvo){
+ if (!(await carregaTurnstile()) || !window.turnstile) return undefined;
+ return new Promise((res, rej) => { const el = typeof alvo === 'string' ? $(alvo) : alvo; if (!el) return res(undefined); el.innerHTML = '';
+  window.turnstile.render(el, {sitekey: TS_KEY, language: 'pt-br', appearance: 'interaction-only', callback: t => res(t), 'error-callback': () => rej(new Error('Não foi possível confirmar que você não é um robô.')), 'timeout-callback': () => rej(new Error('Tempo esgotado na verificação anti-robô.'))}); });
+}
+function aplicaUsuario(u){
+ if (!S.user || S.user.id !== u.id) { const ant = S; S = novo(); if (ant.user && !ant.user.id) { S.prog = ant.prog || {}; S.banco = ant.banco || []; S.cenas = ant.cenas || {}; } }
+ S.user = Object.assign({}, S.user, u, {criado: String(u.criado || '').slice(0, 10)}); salva();
+}
+async function cadastrarComDigital(perfil, alvoTs){
+ if (!temDigital()) throw new Error('Este navegador não permite criar acesso pela digital. Atualize o navegador ou use o Chrome ou o Safari.');
+ const turnstile = await tokenHumano(alvoTs);
+ const {desafio, opcoes} = await apiC('opcoes-cadastro', {perfil, turnstile});
+ let resposta; try { resposta = await SimpleWebAuthnBrowser.startRegistration({optionsJSON: opcoes}); } catch (e) { throw new Error(erroDigital(e)); }
+ const j = await apiC('cadastrar', {desafio, resposta});
+ guardaToken(j.token); aplicaUsuario(j.usuario); return j.usuario;
+}
+async function entrarComDigital(alvoTs){
+ if (!temDigital()) throw new Error('Este navegador não permite entrar pela digital. Atualize o navegador ou use o Chrome ou o Safari.');
+ const turnstile = await tokenHumano(alvoTs);
+ const {desafio, opcoes} = await apiC('opcoes-login', {turnstile});
+ let resposta; try { resposta = await SimpleWebAuthnBrowser.startAuthentication({optionsJSON: opcoes}); } catch (e) { throw new Error(erroDigital(e)); }
+ const j = await apiC('entrar', {desafio, resposta});
+ guardaToken(j.token); aplicaUsuario(j.usuario); return j.usuario;
+}
+/* pede a digital de novo para ações sensíveis (pagar, área administrativa, apagar conta) */
+async function confirmaDigital(){
+ const {desafio, opcoes} = await apiC('opcoes-confirmar');
+ let resposta; try { resposta = await SimpleWebAuthnBrowser.startAuthentication({optionsJSON: opcoes}); } catch (e) { throw new Error(erroDigital(e)); }
+ await apiC('confirmar', {desafio, resposta}); return true;
+}
+async function adicionaDigital(){
+ const {desafio, opcoes} = await apiC('opcoes-adicionar');
+ let resposta; try { resposta = await SimpleWebAuthnBrowser.startRegistration({optionsJSON: opcoes}); } catch (e) { throw new Error(erroDigital(e)); }
+ await apiC('adicionar', {desafio, resposta}); return true;
+}
+const icoDigital = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a7 7 0 0 1-1 3.5M8.5 7.5A5 5 0 0 1 17 11v1.5M7 11a5 5 0 0 1 .2-1.4M17 16a12 12 0 0 1-.6 3M4.5 14.5A9 9 0 0 1 4 11a8 8 0 0 1 13.5-5.8M20 11v.5M9 11a3 3 0 0 1 6 0v2a10 10 0 0 1-1.4 5.2"/></svg>';
+
 const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const rotAno = a => a <= 9 ? a + 'º ano' : a <= 12 ? (a - 9) + 'ª série EM' : 'Superior';
 
@@ -70,10 +139,10 @@ const TABS = {aluno:[['explorar','Simuladores','sims'],['progresso','Progresso',
 function itensConta(){
  const L = [['dados', 'Meus dados e privacidade', 'dados']];
  if (ehProf()) L.push(['planos', 'Planos e assinaturas', 'planos']);
- if (ehProf() || CFG.pin) L.push(['admin', 'Área administrativa', 'adm']);
+ if (S.user.admin || ehProf()) L.push(['admin', 'Área administrativa', 'adm']);
  L.push(['sair', 'Sair', 'sair']); return L;
 }
-function sair(){ S.user.sessao = false; salva(); S = novo(); FILTRO = null; ir('entrar'); }
+function sair(){ apiC('sair').catch(() => {}); guardaToken(''); PAG.itens = []; salvaPag(); try { sessionStorage.removeItem('imersa.adm.ok'); } catch (e) {} S = novo(); salva(); FILTRO = null; ir('entrar'); }
 function topo(){
  const nav = $('#nav'), who = $('#who'), tb = $('#tabbar'), av = $('#aviso');
  av.hidden = !CFG.aviso; av.textContent = CFG.aviso || '';
@@ -103,7 +172,7 @@ function entrar(){
   <div><h1>Aprender explorando em 3D</h1>
    <p style="font-size:18px">Simuladores 3D completos, com modelos reais e conteúdo aprofundado, organizados pela BNCC. Cada pessoa entra no ambiente feito para ela: professor ou estudante, do Ensino Fundamental ao Médio.</p>
    <div class="nums"><div><b>${nS}</b><span>simuladores completos</span></div><div><b>${nC}</b><span>temas da BNCC cobertos</span></div><div><b>${DISC.length}</b><span>agentes especialistas</span></div></div>
-   <div class="row"><a class="btn pri" href="#cadastro">Criar meu acesso</a><span id="cont"></span></div></div>
+   <div class="row"><a class="btn pri" href="#cadastro">Criar meu acesso</a><button class="btn" id="bentrar">${icoDigital}Entrar com a digital</button></div><div id="ts-l" style="margin-top:10px"></div><p class="note" id="lerr" role="alert" style="color:var(--bad)"></p></div>
   <div class="vitrine">${SIMS.slice(0, 5).map((m, i) => '<figure class="v' + i + '"><img src="capas/' + m.id + '.jpg" alt="Tela do ' + esc(m.nome) + '"><figcaption>' + esc(m.nome) + '</figcaption></figure>').join('')}</div></div></section>
  <section class="wrap band" style="padding-top:0"><div class="grid feat">
   <div class="card"><h3>Modelos reais, conteúdo de verdade</h3><p class="muted small">Modelos anatômicos, texturas reais de planetas, circuitos com medidores, microrganismos em 3D. Cada estrutura com imagem e explicação.</p></div>
@@ -118,8 +187,10 @@ function entrar(){
     <button type="button" disabled aria-pressed="false"><b>Escola</b><span class="small muted">Em breve: licenças em volume</span></button></div>
    <div id="campos"></div>
   </form></div></section>`;
- let ant = null; try { ant = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
- if (ant && ant.user) { $('#cont').innerHTML = '<button class="btn">Continuar como ' + esc(ant.user.nome) + '</button>'; $('#cont button').onclick = () => { S = Object.assign(novo(), ant); S.user.sessao = true; salva(); FILTRO = null; ir('explorar'); }; }
+ $('#bentrar').onclick = async () => { const b = $('#bentrar'); b.disabled = true; $('#lerr').textContent = '';
+  try { await entrarComDigital('#ts-l'); FILTRO = null; ir('explorar'); sincroniza().catch(() => {}); }
+  catch (e) { $('#lerr').textContent = e.message; b.disabled = false; } };
+ carregaTurnstile();
  let perfil = null;
  $$('.perfil button[data-p]').forEach(b => b.onclick = () => { perfil = b.dataset.p; $$('.perfil button').forEach(x => x.setAttribute('aria-pressed', x === b)); campos(perfil); });
  const fc = $('#fc');
@@ -144,11 +215,12 @@ function entrar(){
    <label class="check"><input type="checkbox" name="termos"> Li e aceito os termos de uso e a política de privacidade.</label>
    ${p === 'aluno' ? '<label class="check"><input type="checkbox" name="comp" checked> Compartilhar meu desempenho com meu professor, se eu entrar numa turma.</label>' : ''}
    <p class="note" id="erro" role="alert"></p>
-   <button class="btn pri" type="submit">Criar acesso e entrar</button>`;
+   <div id="ts-c"></div><button class="btn pri" type="submit">${icoDigital}Criar acesso com a digital</button>
+   <p class="note">Você vai confirmar com a digital, o rosto (Face ID) ou o PIN do aparelho. Não precisa de senha: a digital nunca sai do seu aparelho.</p>`;
   $$('#dsel .chip').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
   const nasc = fc.elements.nasc; if (nasc) nasc.oninput = () => { const i = new Date().getFullYear() - +nasc.value; $('#resp').hidden = !(nasc.value.length === 4 && i < 18); };
  }
- fc.onsubmit = e => { e.preventDefault(); const f = fc.elements, err = m => { $('#erro').textContent = m; };
+ fc.onsubmit = e => { e.preventDefault(); const f = fc.elements, err = m => { $('#erro').textContent = m || ''; };
   if (!perfil) return err('Escolha um perfil.');
   const nome = f.nome.value.trim(); if (!nome) return err('Preencha como quer ser chamado.');
   if (!f.termos.checked) return err('Para continuar, é preciso aceitar os termos e a política de privacidade.');
@@ -157,7 +229,10 @@ function entrar(){
   else { const n = +f.nasc.value, a = new Date().getFullYear() - n; if (!(n > 1950 && a >= 4)) return err('Informe o ano de nascimento com 4 dígitos.');
    u.ano = +f.ano.value; u.nasc = n; u.turma = f.turma.value.trim().toUpperCase(); u.consent.compartilha = f.comp.checked;
    if (a < 18) { if (!/^\S+@\S+\.\S+$/.test(f.remail.value) || !f.raut.checked) return err('Para menores de 18 anos, informe o e-mail do responsável e a autorização dele.'); u.consent.por = 'responsavel'; u.consent.responsavel = f.remail.value.trim(); } }
-  S = novo(); S.user = u; salva(); ir('explorar'); };
+  const bt = $('button[type=submit]', fc); bt.disabled = true; err('');
+  cadastrarComDigital({perfil: u.perfil, nome: u.nome, email: u.email, discs: u.discs, ano: u.ano, nasc: u.nasc, consent: {responsavel: u.consent.responsavel, autorizado: u.consent.por === 'responsavel', compartilha: u.consent.compartilha}}, '#ts-c')
+   .then(() => { if (u.turma) { S.user.turma = u.turma; salva(); } FILTRO = null; ir('explorar'); })
+   .catch(e => { err(e.message); bt.disabled = false; }); };
 }
 
 /* ---------- catálogo ---------- */
@@ -205,44 +280,29 @@ const PRECOS = new Proxy({}, {get: (_, k) => [NPLANO[k], reais(CFG.precos[k]) + 
 const KP = 'imersa.pagamentos';
 const API_OK = /(^|\.)imersa[a-z0-9-]*\.vercel\.app$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const SITE = 'https://imersa.vercel.app';
-const novoRef = () => { const a = new Uint8Array(18); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 56]).join(''); };
-let PAG = {ref: null, email: '', compras: [], itens: [], consultado: null};
+let PAG = {email: '', itens: [], consultado: null};
 try { PAG = Object.assign(PAG, JSON.parse(localStorage.getItem(KP) || '{}')); } catch (e) {}
 const salvaPag = () => { try { localStorage.setItem(KP, JSON.stringify(PAG)); } catch (e) {} };
 const pagos = () => (PAG.itens || []).filter(i => i.ativo);
 function liberaPago(sim){
  return pagos().some(i => i.tipo === 'completo' || i.tipo === 'prof' || (i.tipo === 'tema' && i.alvo === sim.id) || (i.tipo === 'disc' && sim.disc.includes(i.alvo)));
 }
-async function api(caminho, dados){
- const r = await fetch('/api/' + caminho, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(dados)});
- const j = await r.json().catch(() => ({}));
- if (!r.ok) throw new Error(j.erro || 'Não foi possível falar com o servidor de pagamento.');
- return j;
-}
+const api = (caminho, dados) => chamar(caminho, dados);
 async function sincroniza(){
- if (!API_OK || !PAG.ref || !(PAG.compras.length || PAG.email)) return false;
- const j = await api('status', {ref: PAG.ref, email: PAG.email, compras: PAG.compras.map(c => ({ext: c.ext, pre: c.pre}))});
+ if (!API_OK || !TOKEN) return false;
+ const j = await api('status', {});
  PAG.itens = j.itens || []; PAG.consultado = j.consultado; salvaPag(); return true;
 }
 const nomePlano = i => NPLANO[i.tipo] + (i.tipo === 'disc' && DM[i.alvo] ? ': ' + DM[i.alvo].nome : i.tipo === 'tema' && SM[i.alvo] ? ': ' + SM[i.alvo].nome : '');
 const dataBR = s => s ? new Date(s).toLocaleDateString('pt-BR') : '';
 const ST = {authorized: ['Ativa', 'ok'], pending: ['Aguardando pagamento', 'av'], paused: ['Pausada', 'av'], cancelled: ['Cancelada', 'no'], approved: ['Pago', 'ok'], in_process: ['Em análise', 'av'], rejected: ['Recusado', 'no'], refunded: ['Devolvido', 'no'], charged_back: ['Contestado', 'no']};
-/* código para levar o acesso a outro aparelho */
-const codigoAcesso = () => btoa(unescape(encodeURIComponent(JSON.stringify({r: PAG.ref, e: PAG.email, c: PAG.compras.map(c => [c.ext, c.pre || ''])})))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-function importaCodigo(cod){
- try { const o = JSON.parse(decodeURIComponent(escape(atob(cod.replace(/-/g, '+').replace(/_/g, '/')))));
-  if (!/^[A-Za-z0-9]{20,64}$/.test(o.r)) return false;
-  PAG.ref = o.r; PAG.email = o.e || PAG.email; const ja = new Set(PAG.compras.map(c => c.ext));
-  (o.c || []).forEach(([ext, pre]) => { if (typeof ext === 'string' && ext.startsWith('imersa:' + o.r + ':') && !ja.has(ext)) PAG.compras.push({ext, pre: pre || null, quando: hoje()}); });
-  salvaPag(); return true; } catch (e) { return false; }
-}
-
 function assinar(m, so){
  const d0 = m.disc[0];
  let ops = ehProf() ? [['prof', 'prof', '', 'Todos os simuladores, gerador de atividades, roteiros e relatórios de até 5 turmas']]
   : [['tema', 'tema', m.id, esc(m.nome)], ['disc', 'disc', d0, 'Todos os simuladores de ' + DM[d0].nome], ['completo', 'completo', '', 'Todos os simuladores da plataforma']];
  if (so) ops = ops.filter(o => o[0] === so);
  const emailIni = PAG.email || (S.user && (S.user.email || (S.user.consent && S.user.consent.responsavel))) || '';
+ if (API_OK && !TOKEN) { avisoPag('Sua sessão expirou. Entre com a digital para assinar.', false); return ir('entrar'); }
  modal.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">Assinar ' + esc(m.nome) + '</h2><p class="muted">' + esc(m.resumo) + '</p>' +
   '<fieldset style="border:0;padding:0;margin:0"><legend class="small" style="font-weight:700;margin-bottom:6px">Plano</legend>' +
   ops.map(([k, t, a, d], i) => '<label class="opcao"><input type="radio" name="pl" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + PRECOS[k][0] + ' · ' + PRECOS[k][1] + '</b><br><span class="small muted">' + d + '</span></span></label>').join('') + '</fieldset>' +
@@ -250,7 +310,7 @@ function assinar(m, so){
   '<label class="opcao"><input type="radio" name="mt" value="cartao" checked><span><b>Cartão de crédito · renova sozinho todo mês</b><br><span class="small muted">Cobrança mensal automática. Cancele quando quiser em Planos.</span></span></label>' +
   '<label class="opcao"><input type="radio" name="mt" value="avulso"><span><b>Pix, boleto ou cartão · paga 1 mês</b><br><span class="small muted">Acesso por 31 dias a partir da confirmação. Sem renovação automática.</span></span></label></fieldset>' +
   '<label class="f" style="margin-top:10px">' + (ehProf() || idade() >= 18 ? 'Seu e-mail' : 'E-mail do responsável que vai pagar') + '<input type="email" id="pem" value="' + esc(emailIni) + '" autocomplete="email" style="width:100%;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px"></label>' +
-  '<p class="note">Você será levado ao ambiente seguro do Mercado Pago. Os dados do cartão não passam pela Imersa.</p><p class="note" id="perr" role="alert" style="color:var(--bad)"></p>' +
+  '<p class="note">Primeiro você confirma com a sua digital; depois vai para o ambiente seguro do Mercado Pago. Os dados do cartão não passam pela Imersa.</p><p class="note" id="perr" role="alert" style="color:var(--bad)"></p>' +
   '<div class="row"><button class="btn pri" id="ok">' + (API_OK ? 'Ir para o pagamento' : 'Abrir o site para pagar') + '</button><button class="btn" id="cx">Cancelar</button></div></div>';
  modal.hidden = false; $('#ok').focus();
  $('#cx').onclick = () => modal.hidden = true;
@@ -260,10 +320,9 @@ function assinar(m, so){
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('#perr').textContent = 'Informe um e-mail válido.'; return; }
   const ok = $('#ok'); ok.disabled = true; ok.textContent = 'Preparando o pagamento…'; $('#perr').textContent = '';
   try {
-   if (!PAG.ref) PAG.ref = novoRef(); PAG.email = email;
-   const j = await api('checkout', {tipo, alvo, metodo, email, ref: PAG.ref});
-   PAG.compras = PAG.compras.filter(c => c.ext !== j.ext || c.pre !== (j.modo === 'mensal' ? j.id : null));
-   PAG.compras.push({ext: j.ext, pre: j.modo === 'mensal' ? j.id : null, modo: j.modo, quando: hoje(), sim: m.id}); salvaPag();
+   ok.textContent = 'Confirme com a sua digital…'; await confirmaDigital();
+   ok.textContent = 'Preparando o pagamento…'; PAG.email = email; salvaPag();
+   const j = await api('checkout', {tipo, alvo, metodo, email});
    location.href = j.url;
   } catch (e) { $('#perr').textContent = e.message; ok.disabled = false; ok.textContent = 'Ir para o pagamento'; }
  };
@@ -291,21 +350,19 @@ function planos(){
    : '<div class="empty">Você ainda não tem assinaturas. Escolha um simulador no catálogo.</div>');
   $$('[data-cancela]', app).forEach(b => b.onclick = async () => {
    if (!confirmar('Cancelar a renovação? O acesso termina e não haverá novas cobranças.')) return;
-   b.disabled = true; try { await api('cancelar', {ref: PAG.ref, id: b.dataset.cancela}); await sincroniza(); pinta('Renovação cancelada.'); } catch (e) { pinta(esc(e.message)); } });
-  $('#mcod').innerHTML = PAG.ref && PAG.compras.length ? '<div class="card" style="margin-top:16px"><h3>Usar em outro aparelho</h3><p class="small muted">Abra este link no outro aparelho (celular, computador da escola) para levar as suas assinaturas. Não compartilhe com outras pessoas.</p><div class="row"><button class="btn" id="ccp">Copiar link de acesso</button><span class="note" id="ccm"></span></div></div>' : '';
-  const ccp = $('#ccp'); if (ccp) ccp.onclick = async () => { const u = SITE + '/?acesso=' + codigoAcesso(); try { await navigator.clipboard.writeText(u); $('#ccm').textContent = 'Link copiado.'; } catch (e) { prompt('Copie o link:', u); } };
+   b.disabled = true; try { await api('cancelar', {id: b.dataset.cancela}); await sincroniza(); pinta('Renovação cancelada.'); } catch (e) { pinta(esc(e.message)); } });
+  $('#mcod').innerHTML = '<p class="note" style="margin-top:12px">Suas assinaturas ficam na sua conta: entre com a sua digital em qualquer aparelho para usar.</p>';
  };
  pinta(API_OK ? '' : 'Os pagamentos funcionam no site imersa.vercel.app.');
  const sync = async () => { if (!API_OK) return; $('#psync').disabled = true; try { if (await sincroniza()) pinta(PAG.consultado ? 'Situação conferida com o Mercado Pago às ' + new Date(PAG.consultado).toLocaleTimeString('pt-BR', {timeStyle: 'short'}) + '.' : ''); } catch (e) { pinta(esc(e.message)); } $('#psync').disabled = false; };
- $('#psync').onclick = sync; if (PAG.compras.length) sync();
+ $('#psync').onclick = sync; if (TOKEN) sync();
 }
 const confirmar = t => window.confirm(t);
 /* volta do Mercado Pago (?pagamento=...) e link de outro aparelho (?acesso=...) */
 async function retornoPagamento(){
- const q = new URLSearchParams(location.search), st = q.get('pagamento'), cod = q.get('acesso');
- if (!st && !cod) return;
+ const q = new URLSearchParams(location.search), st = q.get('pagamento'), cod = null;
+ if (!st) return;
  history.replaceState(null, '', location.pathname + location.hash);
- if (cod && !importaCodigo(cod)) return avisoPag('Link de acesso inválido.', false);
  if (st === 'falhou') return avisoPag('O pagamento não foi concluído. Você pode tentar de novo quando quiser.', false);
  avisoPag('Confirmando o pagamento com o Mercado Pago…', null);
  for (let i = 0; i < 6; i++) {
@@ -482,12 +539,21 @@ function dados(){
   <div class="card" style="margin-top:16px"><p>Também ficam guardados: ${Object.keys(S.prog).length} registros de uso de simuladores e ${S.banco.length} itens no banco de atividades.</p>
    ${u.perfil === 'aluno' ? '<label class="check"><input type="checkbox" id="cmp"' + (c.compartilha ? ' checked' : '') + '> Compartilhar meu desempenho com meu professor</label>' : ''}
    <div class="row" style="margin-top:14px"><button class="btn" id="cp">Copiar meus dados</button><button class="btn" id="sai">Sair</button><button class="btn" id="del" style="border-color:var(--bad);color:var(--bad)">Apagar todos os meus dados</button></div><p class="note" id="dm"></p></div>
-  <p class="note" style="margin-top:12px">Na versão comercial: encarregado de dados (DPO) com canal de contato, dados criptografados e servidores no Brasil.</p></section>`;
+  <div class="card" style="margin-top:16px"><h3>Minhas digitais</h3><p class="small muted">Aparelhos que podem entrar na sua conta. Cadastre também o celular e o computador que você usa. Se o seu celular sincroniza senhas (Google ou iCloud), a digital já vale nos outros aparelhos da mesma conta.</p><div id="dgl"><span class="spin"></span></div>
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="dga">${icoDigital}Cadastrar digital deste aparelho</button></div><p class="note" id="dgm"></p></div>
+  <p class="note" style="margin-top:12px">Cadastro e assinaturas ficam no servidor da Imersa (banco de dados no Brasil, em São Paulo). Progresso e banco de atividades ficam neste navegador.</p></section>`;
+ const listaDig = async () => { try { const j = await apiC('eu'); aplicaUsuario(j.usuario);
+   $('#dgl').innerHTML = '<div class="scroll"><table><tbody>' + j.digitais.map(d => '<tr><td><b>' + esc(d.aparelho || 'Aparelho') + '</b><br><span class="small muted">Cadastrada em ' + new Date(d.criado).toLocaleDateString('pt-BR') + (d.ultimo_uso ? ' · último uso ' + new Date(d.ultimo_uso).toLocaleDateString('pt-BR') : '') + '</span></td><td style="text-align:right">' + (j.digitais.length > 1 ? '<button class="btn" data-rd="' + esc(d.id) + '">Remover</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
+   $$('[data-rd]').forEach(b => b.onclick = async () => { if (!confirm('Remover esta digital? Esse aparelho não vai mais conseguir entrar.')) return; try { await apiC('remover-digital', {id: b.dataset.rd}); listaDig(); } catch (e) { $('#dgm').textContent = e.message; } });
+  } catch (e) { $('#dgl').textContent = e.message; } };
+ listaDig();
+ $('#dga').onclick = async () => { $('#dgm').textContent = ''; try { await adicionaDigital(); $('#dgm').textContent = 'Digital cadastrada.'; listaDig(); } catch (e) { $('#dgm').textContent = e.message; } };
  const cmp = $('#cmp'); if (cmp) cmp.onchange = () => { u.consent.compartilha = cmp.checked; salva(); $('#dm').textContent = 'Preferência salva.'; };
- $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S, null, 2)); $('#dm').textContent = 'Dados copiados.'; } catch (e) { $('#dm').textContent = 'Não foi possível copiar neste navegador.'; } };
+ $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify({conta: S.user, progresso: S.prog, banco: S.banco, assinaturas: PAG.itens}, null, 2)); $('#dm').textContent = 'Dados copiados.'; } catch (e) { $('#dm').textContent = 'Não foi possível copiar neste navegador.'; } };
  $('#sai').onclick = sair;
- $('#del').onclick = () => { modal.innerHTML = '<div role="dialog" aria-modal="true"><h2>Apagar todos os dados?</h2><p>Cadastro, assinaturas, progresso e banco de atividades serão apagados deste aparelho. Não dá para desfazer.</p><div class="row"><button class="btn" id="sim" style="background:var(--bad);color:#fff;border-color:var(--bad)">Apagar</button><button class="btn" id="nao">Cancelar</button></div></div>'; modal.hidden = false;
-  $('#nao').onclick = () => modal.hidden = true; $('#sim').onclick = () => { try { localStorage.removeItem(K); } catch (e) {} S = novo(); FILTRO = null; modal.hidden = true; ir('entrar'); }; };
+ $('#del').onclick = () => { modal.innerHTML = '<div role="dialog" aria-modal="true"><h2>Apagar todos os dados?</h2><p>Sua conta, suas digitais, seu progresso e o banco de atividades serão apagados. Assinaturas no cartão devem ser canceladas antes, em Planos. Não dá para desfazer.</p><p class="note" id="delm" style="color:var(--bad)"></p><div class="row"><button class="btn" id="sim" style="background:var(--bad);color:#fff;border-color:var(--bad)">Apagar</button><button class="btn" id="nao">Cancelar</button></div></div>'; modal.hidden = false;
+  $('#nao').onclick = () => modal.hidden = true; $('#sim').onclick = async () => { try { await confirmaDigital(); await apiC('excluir'); } catch (e) { $('#delm').textContent = e.message; return; }
+   guardaToken(''); try { localStorage.removeItem(K); localStorage.removeItem(KP); } catch (e) {} S = novo(); PAG = {itens: []}; FILTRO = null; modal.hidden = true; ir('entrar'); }; };
 }
 
 /* ---------- conta (no celular, o menu do usuário vira uma tela) ---------- */
@@ -499,12 +565,6 @@ function conta(){
 }
 
 /* ---------- área administrativa ---------- */
-const KS = 'imersa.adm.sessao';
-async function hashPin(p){
- try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('imersa:' + p)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
- catch (e) { let h = 5381; for (const c of 'imersa:' + p) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return 'f' + h.toString(16); }
-}
-const admLiberado = () => { try { return CFG.pin && sessionStorage.getItem(KS) === CFG.pin; } catch (e) { return false; } };
 let ADM = 'painel';
 function admin(aba){
  if (aba) ADM = aba;
@@ -514,25 +574,35 @@ function admin(aba){
  app.innerHTML = '<section class="wrap band"><div class="row" style="justify-content:space-between;margin-bottom:18px"><div><span class="tag ia">Administrador</span><h1 style="margin:6px 0 0">Área administrativa</h1></div><div class="row">' + (S.user ? '<button class="btn" id="avolta">Ir para a plataforma</button>' : '<button class="btn" id="avolta">Entrar na plataforma</button>') + '<button class="btn" id="asai">Sair da administração</button></div></div>' +
   '<div class="adm"><nav class="lado" aria-label="Administração">' + ABAS.map(([k, n, i]) => '<button data-a="' + k + '" aria-current="' + (ADM === k) + '">' + ico(i) + n + (k === 'ocorr' && nO ? ' <span class="tag" style="margin-left:auto">' + nO + '</span>' : '') + '</button>').join('') + '</nav><div id="acorpo"></div></div></section>';
  $$('.lado button', app).forEach(b => b.onclick = () => admin(b.dataset.a));
- $('#avolta').onclick = () => { history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
- $('#asai').onclick = () => { try { sessionStorage.removeItem(KS); } catch (e) {} history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
+ $('#avolta').onclick = () => { history.replaceState(null, '', location.pathname); ir(TOKEN && S.user ? 'explorar' : 'entrar'); };
+ $('#asai').onclick = () => { try { sessionStorage.removeItem(KS); } catch (e) {} ADMDADOS = null; history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
  ({pag: admPag, painel: admPainel, sims: admSims, verificar: admVerificar, ocorr: admOcorr, precos: admPrecos, usuarios: admUsuarios, config: admConfig})[ADM]($('#acorpo'));
 }
+const KS = 'imersa.adm.ok';
+const admLiberado = () => { try { return !!(TOKEN && S.user && S.user.admin && sessionStorage.getItem(KS) === S.user.id); } catch (e) { return false; } };
+let ADMDADOS = null;
+async function admDados(forca){
+ if (ADMDADOS && !forca) return ADMDADOS;
+ ADMDADOS = await chamar('admin', null, 'GET'); return ADMDADOS;
+}
 function admEntrar(){
- const criar = !CFG.pin;
- app.innerHTML = '<section class="wrap band"><div class="card" style="max-width:460px;margin:0 auto"><span class="tag ia">Administrador</span><h1 style="margin:8px 0 6px;font-size:28px">' + (criar ? 'Criar a senha de administrador' : 'Entrar na área administrativa') + '</h1>' +
-  '<p class="muted small">' + (criar ? 'Esta senha protege a sua área neste aparelho. Guarde-a: ela não é enviada a nenhum servidor.' : 'Digite a senha de administrador.') + '</p>' +
-  '<form class="form" id="fa"><label class="f">Senha<input type="password" name="p" minlength="4" maxlength="40" autocomplete="' + (criar ? 'new-password' : 'current-password') + '" required style="width:100%;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px"></label>' +
-  (criar ? '<label class="f">Repita a senha<input type="password" name="p2" minlength="4" maxlength="40" autocomplete="new-password" required style="width:100%;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px"></label>' : '') +
-  '<p class="note" id="ae" role="alert"></p><div class="row"><button class="btn pri">' + (criar ? 'Criar e entrar' : 'Entrar') + '</button><button class="btn" type="button" id="ax">Voltar</button></div></form></div></section>';
- $('#ax').onclick = () => { history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
- $('#fa').onsubmit = async e => { e.preventDefault(); const f = e.target.elements, err = t => $('#ae').textContent = t;
-  if (f.p.value.length < 4) return err('Use pelo menos 4 caracteres.');
-  const h = await hashPin(f.p.value);
-  if (criar) { if (f.p.value !== f.p2.value) return err('As senhas não conferem.'); CFG.pin = h; salvaCfg(); }
-  else if (h !== CFG.pin) return err('Senha incorreta.');
-  try { sessionStorage.setItem(KS, h); } catch (e) {} admin(); };
- $('input', app).focus();
+ const caixa = (tit, txt, corpo) => { app.innerHTML = '<section class="wrap band"><div class="card" style="max-width:480px;margin:0 auto"><span class="tag ia">Administrador</span><h1 style="margin:8px 0 6px;font-size:28px">' + tit + '</h1><p class="muted small">' + txt + '</p>' + corpo + '<p class="note" id="ae" role="alert" style="color:var(--bad)"></p></div></section>'; };
+ const err = t => $('#ae').textContent = t;
+ const volta = '<button class="btn" type="button" id="ax">Voltar</button>';
+ const ligaVolta = () => { $('#ax').onclick = () => { history.replaceState(null, '', location.pathname); ir(TOKEN && S.user ? 'explorar' : 'entrar'); }; };
+ if (!API_OK) { caixa('Área administrativa', 'A administração funciona no site oficial.', '<div class="row"><a class="btn pri" href="' + SITE + '/#admin">Abrir imersa.vercel.app</a>' + volta + '</div>'); return ligaVolta(); }
+ if (!TOKEN || !S.user) {
+  caixa('Entrar na administração', 'Entre com a digital da sua conta de administrador.', '<div id="ts-a"></div><div class="row"><button class="btn pri" id="aen">' + icoDigital + 'Entrar com a digital</button>' + volta + '</div>');
+  ligaVolta(); $('#aen').onclick = async () => { try { await entrarComDigital('#ts-a'); topo(); admEntrar(); } catch (e) { err(e.message); } }; return;
+ }
+ if (!S.user.admin) {
+  caixa('Tornar esta conta administradora', 'Digite a chave de administrador (ADMIN_KEY) uma única vez. Depois, você entra só com a sua digital.',
+   '<form class="row" id="fa"><input type="password" name="k" autocomplete="off" placeholder="Chave de administrador" style="flex:1;min-width:200px;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px"><button class="btn pri">Confirmar</button>' + volta + '</form>');
+  ligaVolta(); $('#fa').onsubmit = async e => { e.preventDefault(); try { const j = await apiC('virar-admin', {chave: e.target.elements.k.value.trim()}); aplicaUsuario(j.usuario); topo(); admEntrar(); } catch (er) { err(er.message); } }; return;
+ }
+ caixa('Confirme que é você', 'Por segurança, a área administrativa pede a sua digital a cada vez que é aberta.', '<div class="row"><button class="btn pri" id="acf">' + icoDigital + 'Confirmar com a digital</button>' + volta + '</div>');
+ ligaVolta(); $('#acf').onclick = async () => { try { await confirmaDigital(); try { sessionStorage.setItem(KS, S.user.id); } catch (e) {} admin(); } catch (e) { err(e.message); } };
+ $('#acf').focus();
 }
 function cobertura(){
  return DISC.map(d => { const ts = TEMAS.filter(t => t.d === d.id), c = ts.filter(t => t.sims.some(id => visivel(SM[id]))).length; return {d, total: ts.length, c, sims: SIMS.filter(m => m.disc.includes(d.id))}; });
@@ -598,20 +668,11 @@ function admOcorr(el){
  $('#ol').onclick = () => { try { localStorage.removeItem(KO); } catch (e) {} admin('ocorr'); };
 }
 function admPag(el){
- let chave = ''; try { chave = localStorage.getItem('imersa.admkey') || ''; } catch (e) {}
- const pedeChave = (msg) => {
-  el.innerHTML = '<div class="card" style="max-width:520px"><h3>Pagamentos (Mercado Pago)</h3><p class="muted small">Digite a chave do servidor (ADMIN_KEY) para ver assinaturas e pagamentos reais. Ela fica guardada só neste aparelho.</p>' +
-   '<form class="row" id="fk"><input type="password" name="k" autocomplete="off" placeholder="Chave do servidor" style="flex:1;min-width:200px;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px"><button class="btn pri">Entrar</button></form><p class="note" style="color:var(--bad)">' + (msg || '') + '</p></div>';
-  $('#fk').onsubmit = e => { e.preventDefault(); chave = e.target.elements.k.value.trim(); try { localStorage.setItem('imersa.admkey', chave); } catch (er) {} carrega(); };
- };
  const carrega = async () => {
   if (!API_OK) { el.innerHTML = '<div class="card"><h3>Pagamentos</h3><p>Abra a área administrativa em <a href="' + SITE + '/#admin">imersa.vercel.app</a> para ver os pagamentos.</p></div>'; return; }
-  if (!chave) return pedeChave();
   el.innerHTML = '<div class="card"><span class="spin"></span> Consultando o Mercado Pago…</div>';
   try {
-   const r = await fetch('/api/admin', {headers: {'x-admin-key': chave}}); const j = await r.json().catch(() => ({}));
-   if (r.status === 401) { try { localStorage.removeItem('imersa.admkey'); } catch (e) {} chave = ''; return pedeChave('Chave incorreta.'); }
-   if (!r.ok) throw new Error(j.erro || 'Falha ao consultar.');
+   const j = await admDados(true);
    const A = j.assinaturas || [], P = j.pagamentos || [];
    const ativas = A.filter(a => a.status === 'authorized'), mrr = ativas.reduce((s, a) => s + (+a.valor || 0), 0);
    const mes = new Date().toISOString().slice(0, 7), doMes = P.filter(p => p.status === 'approved' && String(p.data).slice(0, 7) === mes);
@@ -619,11 +680,11 @@ function admPag(el){
    el.innerHTML = '<div class="kpis">' + [[ativas.length, 'assinaturas mensais ativas'], [reais(mrr), 'receita recorrente por mês'], [doMes.length, 'pagamentos aprovados neste mês'], [reais(doMes.reduce((s, p) => s + (+p.liquido || +p.valor || 0), 0)), 'recebido neste mês (líquido)']]
      .map(([v, t]) => '<div class="kpi"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>' +
     '<div class="card scroll" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Assinaturas no cartão</h3><button class="btn" id="kr">' + ico('recarga') + ' Atualizar</button></div>' +
-    (A.length ? '<table><thead><tr><th>Assinante</th><th>Plano</th><th>Valor</th><th>Situação</th><th class="esconde-m">Desde</th><th class="esconde-m">Próxima cobrança</th></tr></thead><tbody>' + A.map(a => '<tr><td class="small">' + esc(a.email) + '</td><td>' + esc(a.tipo ? nomePlano(a) : a.plano) + '</td><td class="n">' + reais(a.valor || 0) + '</td><td>' + st(a.status) + '</td><td class="small esconde-m">' + dataBR(a.criada) + '</td><td class="small esconde-m">' + dataBR(a.proxima) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">Nenhuma assinatura ainda.</p>') + '</div>' +
+    (A.length ? '<table><thead><tr><th>Assinante</th><th>Plano</th><th>Valor</th><th>Situação</th><th class="esconde-m">Desde</th><th class="esconde-m">Próxima cobrança</th></tr></thead><tbody>' + A.map(a => '<tr><td class="small">' + esc(a.conta || '') + (a.conta ? '<br>' : '') + '<span class="muted">' + esc(a.email) + '</span></td><td>' + esc(a.tipo ? nomePlano(a) : a.plano) + '</td><td class="n">' + reais(a.valor || 0) + '</td><td>' + st(a.status) + '</td><td class="small esconde-m">' + dataBR(a.criada) + '</td><td class="small esconde-m">' + dataBR(a.proxima) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">Nenhuma assinatura ainda.</p>') + '</div>' +
     '<div class="card scroll" style="margin-top:16px"><h3>Pagamentos</h3>' +
     (P.length ? '<table><thead><tr><th>Data</th><th>Pagador</th><th>Plano</th><th>Forma</th><th>Valor</th><th>Situação</th></tr></thead><tbody>' + P.map(p => '<tr><td class="small">' + dataBR(p.data) + '</td><td class="small">' + esc(p.email) + '</td><td>' + esc(p.tipo ? nomePlano(p) : p.plano) + '</td><td class="small">' + ({credit_card: 'Cartão', debit_card: 'Débito', bank_transfer: 'Pix', ticket: 'Boleto', account_money: 'Saldo MP'}[p.metodo] || esc(p.metodo || '')) + '</td><td class="n">' + reais(p.valor || 0) + '</td><td>' + st(p.status) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">Nenhum pagamento ainda.</p>') +
-    '<p class="note">Dados lidos agora do Mercado Pago (' + new Date(j.consultado).toLocaleString('pt-BR') + '). Estornos e saques ficam no painel do Mercado Pago.</p><button class="btn" id="ks">Esquecer a chave neste aparelho</button></div>';
-   $('#kr').onclick = carrega; $('#ks').onclick = () => { try { localStorage.removeItem('imersa.admkey'); } catch (e) {} chave = ''; pedeChave(); };
+    '<p class="note">Dados lidos agora do Mercado Pago (' + new Date(j.consultado).toLocaleString('pt-BR') + '). Estornos e saques ficam no painel do Mercado Pago.</p></div>';
+   $('#kr').onclick = carrega;
   } catch (e) { el.innerHTML = '<div class="card"><p>' + esc(e.message) + '</p><button class="btn" id="kr">Tentar de novo</button></div>'; $('#kr').onclick = carrega; }
  };
  carrega();
@@ -635,26 +696,27 @@ function admPrecos(el){
  $('#fp').onsubmit = e => { e.preventDefault(); const f = e.target.elements; Object.keys(NPLANO).forEach(k => { const v = parseFloat(String(f[k].value).replace(',', '.')); if (v >= 0) CFG.precos[k] = Math.round(v * 100) / 100; }); salvaCfg(); $('#pm').textContent = 'Preços salvos.'; };
 }
 function admUsuarios(el){
- const u = S.user;
- el.innerHTML = '<div class="card"><h3>Usuários</h3><p class="muted small">Nesta versão não há servidor: cada cadastro fica só no aparelho de quem se cadastrou. Por isso a lista abaixo mostra apenas a conta deste aparelho.</p>' +
-  (u ? '<div class="scroll"><table><tbody><tr><th>Nome</th><td>' + esc(u.nome) + '</td></tr><tr><th>Perfil</th><td>' + (u.perfil === 'prof' ? 'Professor' : 'Estudante, ' + rotAno(u.ano)) + '</td></tr><tr><th>Criado em</th><td>' + esc(u.criado || '') + '</td></tr><tr><th>Assinaturas</th><td>' + ([S.ass.prof && 'Professor', S.ass.completo && 'Completo'].filter(Boolean).concat(S.ass.discs.map(d => DM[d].nome), S.ass.temas.filter(id => SM[id]).map(id => SM[id].nome)).join(', ') || 'Nenhuma') + '</td></tr><tr><th>Simuladores abertos</th><td>' + Object.keys(S.prog).length + '</td></tr></tbody></table></div>' +
-   '<div class="row" style="margin-top:12px"><button class="btn pri" id="ul">Liberar tudo para esta conta</button><button class="btn" id="ur">Remover assinaturas desta conta</button><span class="note" id="um"></span></div>' : '<div class="empty">Nenhuma conta neste aparelho.</div>') + '</div>' +
-  '<div class="card" style="margin-top:16px"><h3>Assinantes reais</h3><p class="small">Quem pagou aparece em <b>Pagamentos</b>, consultado direto no Mercado Pago. Ver todas as escolas, professores e estudantes, com assinaturas e pagamentos, exige um servidor com banco de dados e login (por exemplo, Supabase) e um meio de pagamento (por exemplo, Mercado Pago). Com isso, esta tela passa a listar todos os usuários, com busca, bloqueio e histórico de pagamentos.</p></div>';
- if (!u) return;
- $('#ul').onclick = () => { S.ass.completo = true; if (ehProf()) S.ass.prof = true; S.ass.desde = S.ass.desde || hoje(); salva(); $('#um').textContent = 'Todos os simuladores liberados.'; };
- $('#ur').onclick = () => { S.ass = {temas: [], discs: [], completo: false, prof: false}; salva(); $('#um').textContent = 'Assinaturas removidas.'; };
+ el.innerHTML = '<div class="card"><span class="spin"></span> Carregando contas…</div>';
+ admDados().then(j => {
+  const U = j.usuarios || [], q = {prof: U.filter(u => u.perfil === 'prof').length, aluno: U.filter(u => u.perfil === 'aluno').length};
+  const semana = U.filter(u => u.ultimo_acesso && Date.now() - new Date(u.ultimo_acesso) < 7 * 864e5).length;
+  el.innerHTML = '<div class="kpis">' + [[U.length, 'contas criadas'], [q.prof, 'professores'], [q.aluno, 'estudantes'], [semana, 'entraram nos últimos 7 dias']].map(([v, t]) => '<div class="kpi"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+   '<div class="card scroll" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Contas</h3><input type="search" id="ub" placeholder="Buscar por nome" style="min-height:40px;border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:6px 10px"></div>' +
+   '<table><thead><tr><th>Nome</th><th>Perfil</th><th class="esconde-m">Criada</th><th class="esconde-m">Último acesso</th><th class="n">Digitais</th><th class="n">Compras</th></tr></thead><tbody id="utb"></tbody></table>' +
+   '<p class="note">Por privacidade (LGPD e ECA Digital), esta lista não mostra e-mails nem dados de estudantes além do necessário. Pagamentos estão na aba Pagamentos.</p></div>';
+  const pinta = f => { $('#utb').innerHTML = U.filter(u => !f || u.nome.toLowerCase().includes(f)).map(u => '<tr><td><b>' + esc(u.nome) + '</b>' + (u.admin ? ' <span class="tag ia">admin</span>' : '') + '</td><td class="small">' + (u.perfil === 'prof' ? 'Professor' : 'Estudante, ' + rotAno(u.ano)) + (u.consentimento === 'responsavel' ? '<br><span class="muted">autorizado pelo responsável</span>' : '') + '</td><td class="small esconde-m">' + dataBR(u.criado) + '</td><td class="small esconde-m">' + dataBR(u.ultimo_acesso) + '</td><td class="n">' + u.digitais + '</td><td class="n">' + u.compras + '</td></tr>').join('') || '<tr><td colspan="6" class="muted">Nenhuma conta.</td></tr>'; };
+  pinta(''); $('#ub').oninput = e => pinta(e.target.value.trim().toLowerCase());
+ }).catch(e => { el.innerHTML = '<div class="card"><p>' + esc(e.message) + '</p></div>'; });
 }
 function admConfig(el){
  el.innerHTML = '<div class="card"><h3>Aviso no topo</h3><p class="muted small">Uma mensagem curta mostrada em todas as telas (por exemplo, manutenção programada). Deixe vazio para não mostrar.</p><form class="row" id="fv"><input type="text" name="v" maxlength="140" value="' + esc(CFG.aviso) + '" style="flex:1;min-width:220px;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px"><button class="btn pri">Salvar aviso</button></form></div>' +
-  '<div class="card" style="margin-top:16px"><h3>Senha de administrador</h3><form class="row" id="fs"><input type="password" name="p" minlength="4" maxlength="40" placeholder="Nova senha" autocomplete="new-password" style="flex:1;min-width:200px;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px"><button class="btn">Trocar senha</button></form></div>' +
   '<div class="card" style="margin-top:16px"><h3>Publicar estas configurações para todos</h3><p class="muted small">Simuladores ocultos, preços e aviso ficam salvos neste aparelho. Para valerem para todos, baixe o arquivo e envie para publicação: ele entra no site como <code>dados/config.json</code>.</p><div class="row"><button class="btn pri" id="cx">Baixar configurações</button><label class="btn" style="cursor:pointer">Carregar arquivo<input type="file" id="ci" accept="application/json" hidden></label><button class="btn" id="cr">Restaurar padrão</button></div></div>' +
   '<p class="note" id="cm" style="margin-top:12px"></p>';
  const msg = t => $('#cm').textContent = t;
  $('#fv').onsubmit = e => { e.preventDefault(); CFG.aviso = e.target.elements.v.value.trim(); salvaCfg(); topo(); msg('Aviso salvo.'); };
- $('#fs').onsubmit = async e => { e.preventDefault(); const v = e.target.elements.p.value; if (v.length < 4) return msg('Use pelo menos 4 caracteres.'); CFG.pin = await hashPin(v); salvaCfg(); try { sessionStorage.setItem(KS, CFG.pin); } catch (er) {} e.target.reset(); msg('Senha trocada.'); };
- $('#cx').onclick = () => { const {pin, ...pub} = CFG; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pub, null, 2)], {type: 'application/json'})); a.download = 'config.json'; a.click(); msg('Arquivo baixado.'); };
+ $('#cx').onclick = () => { const {pin, atualizado, ...pub} = CFG; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pub, null, 2)], {type: 'application/json'})); a.download = 'config.json'; a.click(); msg('Arquivo baixado.'); };
  $('#ci').onchange = async e => { try { const c = JSON.parse(await e.target.files[0].text()); CFG.ocultos = Array.isArray(c.ocultos) ? c.ocultos : []; CFG.precos = Object.assign({}, CFG0.precos, c.precos); CFG.aviso = String(c.aviso || ''); salvaCfg(); topo(); msg('Configurações carregadas.'); } catch (er) { msg('Arquivo inválido.'); } };
- $('#cr').onclick = () => { CFG = Object.assign(JSON.parse(JSON.stringify(CFG0)), {pin: CFG.pin}); salvaCfg(); topo(); msg('Padrão restaurado.'); };
+ $('#cr').onclick = () => { CFG = JSON.parse(JSON.stringify(CFG0)); salvaCfg(); topo(); msg('Padrão restaurado.'); };
 }
 /* configurações publicadas para todos (dados/config.json), usadas quando o aparelho não tem configuração própria do administrador */
 (async () => { try { if (localStorage.getItem(KA)) return; const r = await fetch('dados/config.json', {cache: 'no-store'}); if (!r.ok) return; const c = await r.json();
@@ -662,7 +724,11 @@ function admConfig(el){
 
 const TELAS = {entrar, explorar, planos, player, progresso, turmas, atividades, curadoria, dados, conta, admin};
 try { history.scrollRestoration = 'manual'; } catch (e) {}
-const inicia = () => { retornoPagamento(); if (PAG.compras.length && !/[?&](pagamento|acesso)=/.test(location.search)) sincroniza().then(ok => { if (ok && VIEW === 'explorar') explorar(); }).catch(() => {}); if (location.hash === '#admin') return ir('admin'); ir(S.user && S.user.sessao !== false ? 'explorar' : 'entrar'); };
+const inicia = () => {
+ if (!TOKEN && S.user) { S.user = null; }
+ if (TOKEN) apiC('eu').then(j => { aplicaUsuario(j.usuario); topo(); }).catch(e => { if (e.status === 401) { S.user = null; salva(); ir('entrar'); avisoPag('Sua sessão expirou. Entre de novo com a sua digital.', false); } });
+ const voltandoDoPagamento = /[?&]pagamento=/.test(location.search); retornoPagamento();
+ if (TOKEN && !voltandoDoPagamento) sincroniza().then(ok => { if (ok && VIEW === 'explorar') explorar(); }).catch(() => {}); if (location.hash === '#admin') return ir('admin'); ir(TOKEN && S.user ? 'explorar' : 'entrar'); };
 window.addEventListener('hashchange', () => { if (location.hash === '#admin') ir('admin'); });
 $('#lkadm').onclick = e => { e.preventDefault(); history.replaceState(null, '', '#admin'); ir('admin'); };
 inicia();
