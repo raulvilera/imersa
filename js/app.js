@@ -19,6 +19,37 @@ const TEMAS = [];
 for (const d in window.BNCC) for (const a in window.BNCC[d]) window.BNCC[d][a].forEach((t, i) => TEMAS.push({id: d + '-' + a + '-' + i, d, a: +a, t,
  sims: SIMS.filter(s => s.temas.some(([dd, aa, tt]) => dd === d && aa === +a && tt === t)).map(s => s.id)}));
 const TM = Object.fromEntries(TEMAS.map(t => [t.id, t]));
+/* ---------- configuração do administrador ---------- */
+const KA = 'imersa.admin', KO = 'imersa.ocorrencias';
+const CFG0 = {ocultos:[], precos:{tema:14.90, disc:24.90, completo:39.90, prof:49.90}, aviso:'', pin:null, atualizado:null};
+let CFG = JSON.parse(JSON.stringify(CFG0));
+try { const c = JSON.parse(localStorage.getItem(KA) || 'null'); if (c) CFG = Object.assign(CFG, c, {precos: Object.assign({}, CFG0.precos, c.precos)}); } catch (e) {}
+const salvaCfg = () => { CFG.atualizado = new Date().toISOString(); try { localStorage.setItem(KA, JSON.stringify(CFG)); } catch (e) {} };
+const visivel = m => !!m && !CFG.ocultos.includes(m.id);
+const reais = v => 'R$ ' + (+v).toFixed(2).replace('.', ',');
+const ocorr = () => { try { return JSON.parse(localStorage.getItem(KO) || '[]'); } catch (e) { return []; } };
+function registra(o){ const L = ocorr(); L.unshift(Object.assign({quando: new Date().toISOString(), aparelho: aparelho()}, o)); try { localStorage.setItem(KO, JSON.stringify(L.slice(0, 200))); } catch (e) {} }
+function aparelho(){ const u = navigator.userAgent, m = /Mobi|Android|iPhone|iPad/.test(u) ? 'Celular' : 'Computador';
+ const b = /Edg\//.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : 'Outro';
+ const so = /iPhone|iPad/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Mac OS/.test(u) ? 'macOS' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : '';
+ return m + ' · ' + b + (so ? ' · ' + so : '') + ' · ' + innerWidth + '×' + innerHeight; }
+const temWebGL = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
+const IC = {
+ sims:'<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
+ prog:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ turmas:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+ ativ:'<path d="M9 3h6v3H9zM6 5H4v16h16V5h-2"/><path d="m9 14 2 2 4-4"/>',
+ cur:'<path d="M12 3 4 7v6c0 4.5 3.4 7.5 8 8 4.6-.5 8-3.5 8-8V7z"/><path d="M9 12h6M12 9v6"/>',
+ planos:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+ conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ dados:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+ adm:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+ sair:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+ volta:'<path d="M15 18l-6-6 6-6"/>', chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+ tela:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+ alerta:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>', recarga:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'};
+const ico = k => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>';
+
 const SEG = [{id:'ini', nome:'Anos iniciais', anos:[1,2,3,4,5]}, {id:'fin', nome:'Anos finais', anos:[6,7,8,9]}, {id:'em', nome:'Ensino Médio', anos:[10,11,12]}];
 const segDe = a => SEG.find(s => s.anos.includes(a)) || SEG[2];
 const temSim = sim => S.ass.completo || S.ass.prof || S.ass.temas.includes(sim.id) || sim.disc.some(d => S.ass.discs.includes(d));
@@ -32,16 +63,37 @@ let VIVO = null; const fechaViewer = () => { document.body.classList.remove('jog
 /* ---------- topo e navegação ---------- */
 let VIEW = 'entrar';
 const NAV = {
- aluno:[['explorar','Simuladores'],['progresso','Meu progresso'],['planos','Planos'],['dados','Meus dados']],
- prof:[['explorar','Simuladores'],['turmas','Turmas e relatórios'],['atividades','Criar atividades'],['curadoria','Curadoria e agentes'],['planos','Planos'],['dados','Meus dados']]};
-function topo(){
- const nav = $('#nav'), who = $('#who');
- if (!S.user) { nav.innerHTML = ''; who.innerHTML = ''; return; }
- nav.innerHTML = NAV[S.user.perfil].map(([k, n]) => '<button data-v="' + k + '" aria-current="' + (VIEW === k) + '">' + n + '</button>').join('');
- who.innerHTML = '<span class="pill">' + esc(S.user.nome) + ' · ' + (ehProf() ? 'Professor' : rotAno(S.user.ano)) + '</span>';
- $$('button', nav).forEach(b => b.onclick = () => ir(b.dataset.v));
+ aluno:[['explorar','Simuladores'],['progresso','Meu progresso'],['planos','Planos']],
+ prof:[['explorar','Simuladores'],['turmas','Turmas'],['atividades','Atividades'],['curadoria','Curadoria'],['planos','Planos']]};
+const TABS = {aluno:[['explorar','Simuladores','sims'],['progresso','Progresso','prog'],['planos','Planos','planos'],['conta','Conta','conta']],
+ prof:[['explorar','Simuladores','sims'],['turmas','Turmas','turmas'],['atividades','Atividades','ativ'],['curadoria','Curadoria','cur'],['conta','Conta','conta']]};
+function itensConta(){
+ const L = [['dados', 'Meus dados e privacidade', 'dados']];
+ if (ehProf()) L.push(['planos', 'Planos e assinaturas', 'planos']);
+ if (ehProf() || CFG.pin) L.push(['admin', 'Área administrativa', 'adm']);
+ L.push(['sair', 'Sair', 'sair']); return L;
 }
-function ir(v, arg){ fechaViewer(); VIEW = v; topo(); window.scrollTo(0, 0); (TELAS[v] || TELAS.explorar)(arg); }
+function sair(){ S.user.sessao = false; salva(); S = novo(); FILTRO = null; ir('entrar'); }
+function topo(){
+ const nav = $('#nav'), who = $('#who'), tb = $('#tabbar'), av = $('#aviso');
+ av.hidden = !CFG.aviso; av.textContent = CFG.aviso || '';
+ document.body.classList.toggle('logado', !!S.user);
+ if (!S.user) { nav.innerHTML = ''; who.innerHTML = ''; tb.hidden = true; tb.innerHTML = ''; return; }
+ const p = S.user.perfil, atual = VIEW === 'player' ? 'explorar' : VIEW;
+ nav.innerHTML = NAV[p].map(([k, n]) => '<button data-v="' + k + '" aria-current="' + (atual === k) + '">' + n + '</button>').join('');
+ const contaAtiva = ['conta', 'dados', 'admin'].includes(atual) || (atual === 'planos' && p === 'prof');
+ tb.hidden = false;
+ tb.innerHTML = TABS[p].map(([k, n, i]) => '<button data-v="' + k + '" aria-current="' + (k === 'conta' ? contaAtiva : atual === k) + '">' + ico(i) + '<span>' + n + '</span></button>').join('');
+ who.innerHTML = '<button class="eu" id="eu" aria-haspopup="true" aria-expanded="false" aria-label="Minha conta"><span class="av">' + esc((S.user.nome.trim()[0] || '?').toUpperCase()) + '</span><span class="nm">' + esc(S.user.nome) + '</span><span class="pf">' + (ehProf() ? 'Professor' : rotAno(S.user.ano)) + '</span></button>' +
+  '<div class="menu" id="menu" hidden role="menu">' + itensConta().map(([k, n, i]) => '<button role="menuitem" data-v="' + k + '">' + ico(i) + n + '</button>').join('') + '</div>';
+ const eu = $('#eu'), menu = $('#menu');
+ eu.onclick = e => { e.stopPropagation(); if (matchMedia('(max-width:800px)').matches) return ir('conta'); menu.hidden = !menu.hidden; eu.setAttribute('aria-expanded', !menu.hidden); };
+ $$('button', menu).forEach(b => b.onclick = () => { menu.hidden = true; b.dataset.v === 'sair' ? sair() : ir(b.dataset.v); });
+ $$('button', nav).forEach(b => b.onclick = () => ir(b.dataset.v));
+ $$('button', tb).forEach(b => b.onclick = () => ir(b.dataset.v));
+}
+document.addEventListener('click', () => { const m = $('#menu'); if (m && !m.hidden) { m.hidden = true; $('#eu').setAttribute('aria-expanded', 'false'); } });
+function ir(v, arg){ fechaViewer(); if (v !== 'admin' && location.hash === '#admin') history.replaceState(null, '', location.pathname); VIEW = v; topo(); window.scrollTo(0, 0); (TELAS[v] || TELAS.explorar)(arg); }
 $('#home').onclick = () => ir(S.user ? 'explorar' : 'entrar');
 
 /* ---------- entrada e cadastro com LGPD ---------- */
@@ -113,8 +165,10 @@ let FILTRO = null;
 const cartaoSim = m => '<button class="simc" data-sim="' + m.id + '" style="--c:' + m.cor + '"><img src="capas/' + m.id + '.jpg" alt="" loading="lazy"><span class="corpo"><span class="d">' + m.disc.map(d => DM[d].nome).join(' · ') + ' · ' + rotAno(m.anos[0]) + ' ao ' + rotAno(m.anos[m.anos.length - 1]) + '</span><b>' + esc(m.nome) + '</b><span class="small muted">' + esc(m.resumo) + '</span><span class="rod">' + (temSim(m) ? '<span class="tag ext">Assinado</span>' : '<span class="lock">Assinar</span>') + '</span></span></button>';
 function explorar(){
  if (!FILTRO) { const a = ehProf() ? 8 : S.user.ano; FILTRO = {seg: segDe(a).id, ano: a, d: 'todas', busca: ''}; }
- const seg = SEG.find(s => s.id === FILTRO.seg), meus = SIMS.filter(m => m.anos.some(a => seg.anos.includes(a)));
- app.innerHTML = `<section class="wrap band"><h1>Simuladores</h1>
+ const seg = SEG.find(s => s.id === FILTRO.seg), meus = SIMS.filter(visivel).filter(m => m.anos.some(a => seg.anos.includes(a)));
+ const rec = Object.keys(S.prog).filter(id => SM[id] && visivel(SM[id])).sort((x, y) => (S.prog[y].ts || 0) - (S.prog[x].ts || 0)).slice(0, 8);
+ app.innerHTML = `<section class="wrap band"><h1>${rec.length ? 'Olá, ' + esc(S.user.nome) : 'Simuladores'}</h1>
+  ${rec.length ? '<h2 style="margin-top:18px;font-size:19px">Continue de onde parou</h2><div class="cont" id="gcont">' + rec.map(id => cartaoSim(SM[id])).join('') + '</div><h2 style="margin-top:26px">Todos os simuladores</h2>' : ''}
   <p class="muted">Simuladores 3D completos, cada um com modelos reais, explicações, simulações, quiz e desafios.</p>
   <div class="chips" id="fseg" style="margin:14px 0 18px">${SEG.map(s => '<button class="chip" data-s="' + s.id + '" aria-pressed="' + (s.id === FILTRO.seg) + '">' + s.nome + '</button>').join('')}</div>
   <div class="grid sims" id="gsims">${meus.length ? meus.map(cartaoSim).join('') : '<div class="empty">Os simuladores deste segmento estão em produção.</div>'}</div>
@@ -125,7 +179,7 @@ function explorar(){
    <div class="chips" id="fd"><button class="chip" data-d="todas" aria-pressed="${FILTRO.d === 'todas'}">Todas</button>${DISC.filter(d => TEMAS.some(t => t.d === d.id && t.a === FILTRO.ano)).map(d => '<button class="chip" data-d="' + d.id + '" aria-pressed="' + (FILTRO.d === d.id) + '">' + d.nome + '</button>').join('')}</div>
    <label class="f" style="max-width:420px">Buscar tema<input type="text" id="busca" value="${esc(FILTRO.busca)}" placeholder="Ex.: célula, energia, vacinas"></label>
   </div><div class="grid" id="lista"></div></section>`;
- $$('#gsims .simc').forEach(b => b.onclick = () => abrirSim(SM[b.dataset.sim]));
+ $$('#gsims .simc, #gcont .simc').forEach(b => b.onclick = () => abrirSim(SM[b.dataset.sim]));
  $$('#fseg .chip').forEach(b => b.onclick = () => { FILTRO.seg = b.dataset.s; FILTRO.ano = SEG.find(s => s.id === b.dataset.s).anos[0]; FILTRO.d = 'todas'; explorar(); });
  $$('#fano .chip').forEach(b => b.onclick = () => { FILTRO.ano = +b.dataset.a; FILTRO.d = 'todas'; explorar(); });
  $$('#fd .chip').forEach(b => b.onclick = () => { FILTRO.d = b.dataset.d; explorar(); });
@@ -138,14 +192,15 @@ function lista(){
  ts.sort((a, b) => b.sims.length - a.sims.length);
  $('#lista').innerHTML = ts.length ? ts.map(t => { const d = DM[t.d];
   return '<div class="tema" style="--c:' + d.cor + '"><span class="d">' + d.nome + ' · ' + rotAno(t.a) + '</span><b>' + esc(t.t) + '</b><span class="rod">' +
-   (t.sims.length ? t.sims.map(id => '<button class="tag ext abre" data-sim="' + id + '">' + esc(SM[id].nome) + '</button>').join(' ') : '<span class="tag">Em produção</span>') + '</span></div>'; }).join('')
+   (t.sims.filter(id => visivel(SM[id])).length ? t.sims.filter(id => visivel(SM[id])).map(id => '<button class="tag ext abre" data-sim="' + id + '">' + esc(SM[id].nome) + '</button>').join(' ') : '<span class="tag">Em produção</span>') + '</span></div>'; }).join('')
   : '<div class="empty">Nenhum tema encontrado.</div>';
  $$('#lista .abre').forEach(b => b.onclick = () => abrirSim(SM[b.dataset.sim]));
 }
 function abrirSim(m){ if (temSim(m)) ir('player', m.id); else assinar(m); }
 
 /* ---------- assinatura (demonstração) ---------- */
-const PRECOS = {tema:['Só este simulador','R$ 14,90/mês'], disc:['Toda a disciplina','R$ 24,90/mês'], completo:['Todas as disciplinas','R$ 39,90/mês'], prof:['Plano Professor','R$ 49,90/mês']};
+const NPLANO = {tema:'Só este simulador', disc:'Toda a disciplina', completo:'Todas as disciplinas', prof:'Plano Professor'};
+const PRECOS = new Proxy({}, {get: (_, k) => [NPLANO[k], reais(CFG.precos[k]) + '/mês']});
 function assinar(m){
  const d0 = m.disc[0];
  const ops = ehProf() ? [['prof', 'Todos os simuladores, gerador de atividades, roteiros e relatórios de até 5 turmas']]
@@ -177,17 +232,68 @@ function planos(){
 /* ---------- simulador em tela cheia, com tutor ao lado ---------- */
 function player(id){
  const m = SM[id]; if (!m) return ir('explorar'); const d = DM[m.disc[0]];
- S.prog[id] = Object.assign(S.prog[id] || {}, {aberto: hoje(), vezes: ((S.prog[id] || {}).vezes || 0) + 1}); salva();
+ S.prog[id] = Object.assign(S.prog[id] || {}, {aberto: hoje(), ts: Date.now(), vezes: ((S.prog[id] || {}).vezes || 0) + 1}); salva();
  document.body.classList.add('jogando');
- app.innerHTML = `<section class="player"><div class="pbar"><button class="btn" id="volta">← Simuladores</button><b>${esc(m.nome)}</b><span class="small muted esconde-m">${m.disc.map(x => DM[x].nome).join(' · ')}</span>
-   <button class="btn" id="tt" aria-expanded="false" style="margin-left:auto">Tutor de IA</button><button class="btn" id="fs" aria-label="Tela cheia">Tela cheia</button></div>
-  <div class="pcorpo"><iframe id="sim" src="sims/${m.id}/index.html" title="${esc(m.nome)}" allow="fullscreen" loading="eager"></iframe>
+ app.innerHTML = `<section class="player"><div class="pbar"><button class="ib so" id="volta" aria-label="Voltar aos simuladores">${ico('volta')}<span class="txt">Voltar</span></button>
+   <div class="tit"><b>${esc(m.nome)}</b><span class="small muted">${m.disc.map(x => DM[x].nome).join(' · ')}</span></div>
+   <button class="ib" id="tt" aria-expanded="false" aria-label="Tutor de IA">${ico('chat')}<span class="txt">Tutor de IA</span></button>
+   <button class="ib so" id="rp" aria-label="Avisar um problema" title="Avisar um problema">${ico('alerta')}</button>
+   <button class="ib so" id="fs" aria-label="Tela cheia" title="Tela cheia">${ico('tela')}</button></div>
+  <div class="pcorpo"><iframe id="sim" title="${esc(m.nome)}" allow="fullscreen; autoplay" loading="eager"></iframe>
+   <div class="pcarga" id="pc"><div class="cx"><span class="spin"></span><p>Abrindo o ${esc(m.nome)}…</p></div></div>
    <aside class="tutor" id="tut" hidden><div class="row" style="justify-content:space-between"><h3 style="margin:0">Tutor de ${esc(d.nome)}</h3><button class="btn" id="tx" aria-label="Fechar tutor">Fechar</button></div><div id="tab"></div></aside></div></section>`;
  $('#volta').onclick = () => ir('explorar');
  const tut = $('#tut'), tt = $('#tt'); let iniciado = false;
  const alterna = on => { tut.hidden = !on; tt.setAttribute('aria-expanded', on); if (on && !iniciado) { iniciado = true; tutor({d, t:{t: m.nome}}, $('#tab')); } };
  tt.onclick = () => alterna(tut.hidden); $('#tx').onclick = () => alterna(false);
- $('#fs').onclick = () => { const f = $('#sim'); try { (f.requestFullscreen || f.webkitRequestFullscreen).call(f); } catch (e) {} };
+ const fs = $('#fs'), fr = $('#sim');
+ if (!(fr.requestFullscreen || fr.webkitRequestFullscreen)) fs.hidden = true;
+ fs.onclick = () => { try { (fr.requestFullscreen || fr.webkitRequestFullscreen).call(fr); } catch (e) {} };
+ $('#rp').onclick = () => reportar(m);
+ carregaSim(m);
+}
+/* abre o simulador vigiando falhas: aparelho sem 3D, demora, erro de script ou perda do 3D por falta de memória */
+function carregaSim(m){
+ const fr = $('#sim'), pc = $('#pc'), erros = [];
+ let ok = false, avisado = false, t1, t2;
+ const aviso = (tit, txt, tipo, extra) => { if (!document.body.contains(pc)) return; clearTimeout(t1); clearTimeout(t2); pc.hidden = false;
+  pc.innerHTML = '<div class="cx">' + ico('alerta').replace('class="ico"', 'class="ico" style="width:40px;height:40px;stroke:var(--ac)"') + '<h3>' + tit + '</h3><p>' + txt + '</p><div class="row" style="justify-content:center">' +
+   '<button class="btn pri" id="pc-r">Tentar de novo</button><button class="btn" id="pc-v">Voltar</button><button class="btn" id="pc-a">Avisar o suporte</button></div>' + (extra || '') + '</div>';
+  $('#pc-r').onclick = () => { pc.innerHTML = '<div class="cx"><span class="spin"></span><p>Abrindo de novo…</p></div>'; const n = fr.cloneNode(); n.removeAttribute('src'); fr.replaceWith(n); carregaSim(m); };
+  $('#pc-v').onclick = () => ir('explorar');
+  $('#pc-a').onclick = () => reportar(m, tit);
+  registra({sim: m.id, tipo, msg: erros.slice(0, 3).join(' | ') || tit, auto: true}); };
+ if (!temWebGL()) return aviso('Este aparelho não liberou o 3D', 'O navegador está com o WebGL desligado ou o aparelho não tem suporte. Atualize o navegador, desligue o modo de economia de energia ou abra no Chrome.', 'sem-webgl');
+ t1 = setTimeout(() => { const p = pc.querySelector('p'); if (!ok && p) p.textContent = 'Ainda carregando os modelos 3D… em conexões lentas pode levar alguns segundos.'; }, 8000);
+ t2 = setTimeout(() => { if (!ok) aviso('O simulador está demorando para abrir', 'A conexão pode estar lenta. Tente de novo; se continuar, avise o suporte.', 'demora'); }, 40000);
+ const ignora = msg => /sw\.js|serviceWorker|ResizeObserver|fonts\.g|^Script error\.?$/i.test(msg || '');
+ const erroVisivel = () => { if (avisado) return; avisado = true; setTimeout(() => {
+  let cv = null; try { cv = fr.contentDocument && fr.contentDocument.querySelector('canvas'); } catch (e) {}
+  if (!ok || !cv) aviso('O simulador não abriu direito', 'Houve um erro ao abrir este simulador neste aparelho. O problema já foi registrado.', 'erro', '<p class="small" style="opacity:.7">' + esc(erros[0] || '') + '</p>');
+  else registra({sim: m.id, tipo: 'erro-parcial', msg: erros.slice(0, 3).join(' | '), auto: true}); }, 1500); };
+ const vigia = w => { if (!w || w._vig) return; w._vig = 1;
+  w.addEventListener('error', e => { const alvo = e.target && (e.target.src || e.target.href);
+   const msg = (e.message || (alvo ? 'Falha ao carregar ' + String(alvo).split('/').slice(-2).join('/') : '')) + (e.filename ? ' @' + e.filename.split('/').slice(-2).join('/') + ':' + e.lineno : '');
+   if (!msg || ignora(msg)) return; erros.push(msg); erroVisivel(); }, true);
+  w.addEventListener('unhandledrejection', e => { const msg = String(e.reason && (e.reason.message || e.reason) || 'erro'); if (ignora(msg)) return; erros.push(msg); erroVisivel(); });
+ };
+ fr.addEventListener('load', () => { if (!fr.src || fr.src === 'about:blank') return; ok = true; clearTimeout(t1); clearTimeout(t2); if (!avisado) pc.hidden = true;
+  try { const w = fr.contentWindow; vigia(w);
+   const perda = () => aviso('O 3D foi interrompido', 'O aparelho ficou sem memória gráfica. Feche outros apps ou abas e tente de novo.', 'contexto-perdido');
+   const liga = () => w.document.querySelectorAll('canvas').forEach(c => { if (!c._vig) { c._vig = 1; c.addEventListener('webglcontextlost', perda); } });
+   liga(); setTimeout(liga, 3000); setTimeout(liga, 8000);
+  } catch (e) {} });
+ fr.src = 'sims/' + m.id + '/index.html';
+}
+function reportar(m, motivo){
+ modal.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="rt"><h2 id="rt">Avisar um problema</h2><p class="muted small">' + esc(m.nome) + ' · ' + esc(aparelho()) + '</p>' +
+  '<div class="chips" id="rtipo">' + ['Não abre', 'Tela preta ou travada', 'Botão não funciona', 'Informação errada', 'Lento', 'Outro'].map((t, i) => '<button class="chip" aria-pressed="' + (i === 0) + '">' + t + '</button>').join('') + '</div>' +
+  '<label class="f" style="margin-top:12px">O que aconteceu (sem dados pessoais)<textarea id="rtx" maxlength="400" placeholder="Ex.: ao tocar em Quiz, a tela fica preta."></textarea></label>' +
+  '<div class="row" style="margin-top:12px"><button class="btn pri" id="rok">Enviar aviso</button><button class="btn" id="rcx">Cancelar</button></div><p class="note" id="rm"></p></div>';
+ modal.hidden = false;
+ $$('#rtipo .chip').forEach(b => b.onclick = () => $$('#rtipo .chip').forEach(x => x.setAttribute('aria-pressed', x === b)));
+ $('#rcx').onclick = () => modal.hidden = true;
+ $('#rok').onclick = () => { registra({sim: m.id, tipo: $('#rtipo [aria-pressed=true]').textContent, msg: $('#rtx').value.trim() || motivo || '', auto: false}); $('#rm').textContent = 'Obrigado! O aviso foi registrado.'; setTimeout(() => modal.hidden = true, 900); };
 }
 
 function tutor(ctx, el){
@@ -285,12 +391,154 @@ function dados(){
   <p class="note" style="margin-top:12px">Na versão comercial: encarregado de dados (DPO) com canal de contato, dados criptografados e servidores no Brasil.</p></section>`;
  const cmp = $('#cmp'); if (cmp) cmp.onchange = () => { u.consent.compartilha = cmp.checked; salva(); $('#dm').textContent = 'Preferência salva.'; };
  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S, null, 2)); $('#dm').textContent = 'Dados copiados.'; } catch (e) { $('#dm').textContent = 'Não foi possível copiar neste navegador.'; } };
- $('#sai').onclick = () => { S.user.sessao = false; salva(); S = novo(); FILTRO = null; ir('entrar'); };
+ $('#sai').onclick = sair;
  $('#del').onclick = () => { modal.innerHTML = '<div role="dialog" aria-modal="true"><h2>Apagar todos os dados?</h2><p>Cadastro, assinaturas, progresso e banco de atividades serão apagados deste aparelho. Não dá para desfazer.</p><div class="row"><button class="btn" id="sim" style="background:var(--bad);color:#fff;border-color:var(--bad)">Apagar</button><button class="btn" id="nao">Cancelar</button></div></div>'; modal.hidden = false;
   $('#nao').onclick = () => modal.hidden = true; $('#sim').onclick = () => { try { localStorage.removeItem(K); } catch (e) {} S = novo(); FILTRO = null; modal.hidden = true; ir('entrar'); }; };
 }
 
-const TELAS = {entrar, explorar, planos, player, progresso, turmas, atividades, curadoria, dados};
-const inicia = () => { ir(S.user && S.user.sessao !== false ? 'explorar' : 'entrar'); };
+/* ---------- conta (no celular, o menu do usuário vira uma tela) ---------- */
+function conta(){
+ if (!S.user) return ir('entrar');
+ app.innerHTML = '<section class="wrap band"><div class="row" style="gap:14px;margin-bottom:18px"><span class="eu" style="border:0;padding:0"><span class="av" style="width:52px;height:52px;font-size:22px">' + esc(S.user.nome.trim()[0] || '?').toUpperCase() + '</span></span><div><h1 style="margin:0">' + esc(S.user.nome) + '</h1><span class="muted">' + (ehProf() ? 'Professor' : rotAno(S.user.ano)) + '</span></div></div>' +
+  '<div class="card" style="padding:6px"><div class="menu" style="position:static;box-shadow:none;border:0;min-width:0">' + itensConta().map(([k, n, i]) => '<button data-v="' + k + '">' + ico(i) + n + '</button>').join('') + '</div></div></section>';
+ $$('.menu button', app).forEach(b => b.onclick = () => b.dataset.v === 'sair' ? sair() : ir(b.dataset.v));
+}
+
+/* ---------- área administrativa ---------- */
+const KS = 'imersa.adm.sessao';
+async function hashPin(p){
+ try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('imersa:' + p)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+ catch (e) { let h = 5381; for (const c of 'imersa:' + p) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return 'f' + h.toString(16); }
+}
+const admLiberado = () => { try { return CFG.pin && sessionStorage.getItem(KS) === CFG.pin; } catch (e) { return false; } };
+let ADM = 'painel';
+function admin(aba){
+ if (aba) ADM = aba;
+ if (!admLiberado()) return admEntrar();
+ const ABAS = [['painel', 'Painel', 'prog'], ['sims', 'Simuladores', 'sims'], ['verificar', 'Verificar simuladores', 'recarga'], ['ocorr', 'Ocorrências', 'alerta'], ['precos', 'Planos e preços', 'planos'], ['usuarios', 'Usuários', 'turmas'], ['config', 'Configurações', 'adm']];
+ const nO = ocorr().length;
+ app.innerHTML = '<section class="wrap band"><div class="row" style="justify-content:space-between;margin-bottom:18px"><div><span class="tag ia">Administrador</span><h1 style="margin:6px 0 0">Área administrativa</h1></div><div class="row">' + (S.user ? '<button class="btn" id="avolta">Ir para a plataforma</button>' : '<button class="btn" id="avolta">Entrar na plataforma</button>') + '<button class="btn" id="asai">Sair da administração</button></div></div>' +
+  '<div class="adm"><nav class="lado" aria-label="Administração">' + ABAS.map(([k, n, i]) => '<button data-a="' + k + '" aria-current="' + (ADM === k) + '">' + ico(i) + n + (k === 'ocorr' && nO ? ' <span class="tag" style="margin-left:auto">' + nO + '</span>' : '') + '</button>').join('') + '</nav><div id="acorpo"></div></div></section>';
+ $$('.lado button', app).forEach(b => b.onclick = () => admin(b.dataset.a));
+ $('#avolta').onclick = () => { history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
+ $('#asai').onclick = () => { try { sessionStorage.removeItem(KS); } catch (e) {} history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
+ ({painel: admPainel, sims: admSims, verificar: admVerificar, ocorr: admOcorr, precos: admPrecos, usuarios: admUsuarios, config: admConfig})[ADM]($('#acorpo'));
+}
+function admEntrar(){
+ const criar = !CFG.pin;
+ app.innerHTML = '<section class="wrap band"><div class="card" style="max-width:460px;margin:0 auto"><span class="tag ia">Administrador</span><h1 style="margin:8px 0 6px;font-size:28px">' + (criar ? 'Criar a senha de administrador' : 'Entrar na área administrativa') + '</h1>' +
+  '<p class="muted small">' + (criar ? 'Esta senha protege a sua área neste aparelho. Guarde-a: ela não é enviada a nenhum servidor.' : 'Digite a senha de administrador.') + '</p>' +
+  '<form class="form" id="fa"><label class="f">Senha<input type="password" name="p" minlength="4" maxlength="40" autocomplete="' + (criar ? 'new-password' : 'current-password') + '" required style="width:100%;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px"></label>' +
+  (criar ? '<label class="f">Repita a senha<input type="password" name="p2" minlength="4" maxlength="40" autocomplete="new-password" required style="width:100%;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px"></label>' : '') +
+  '<p class="note" id="ae" role="alert"></p><div class="row"><button class="btn pri">' + (criar ? 'Criar e entrar' : 'Entrar') + '</button><button class="btn" type="button" id="ax">Voltar</button></div></form></div></section>';
+ $('#ax').onclick = () => { history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
+ $('#fa').onsubmit = async e => { e.preventDefault(); const f = e.target.elements, err = t => $('#ae').textContent = t;
+  if (f.p.value.length < 4) return err('Use pelo menos 4 caracteres.');
+  const h = await hashPin(f.p.value);
+  if (criar) { if (f.p.value !== f.p2.value) return err('As senhas não conferem.'); CFG.pin = h; salvaCfg(); }
+  else if (h !== CFG.pin) return err('Senha incorreta.');
+  try { sessionStorage.setItem(KS, h); } catch (e) {} admin(); };
+ $('input', app).focus();
+}
+function cobertura(){
+ return DISC.map(d => { const ts = TEMAS.filter(t => t.d === d.id), c = ts.filter(t => t.sims.some(id => visivel(SM[id]))).length; return {d, total: ts.length, c, sims: SIMS.filter(m => m.disc.includes(d.id))}; });
+}
+function admPainel(el){
+ const pub = SIMS.filter(visivel).length, cob = cobertura(), tc = TEMAS.filter(t => t.sims.some(id => visivel(SM[id]))).length;
+ const O = ocorr(), sete = O.filter(o => Date.now() - new Date(o.quando) < 7 * 864e5);
+ el.innerHTML = '<div class="kpis">' +
+  [[pub + '<span style="font-size:18px;color:var(--mu)"> / ' + SIMS.length + '</span>', 'simuladores publicados'], [tc + '<span style="font-size:18px;color:var(--mu)"> / ' + TEMAS.length + '</span>', 'temas da BNCC com simulador'], [DISC.length, 'disciplinas com agente'], [sete.length, 'ocorrências nos últimos 7 dias'], [reais(CFG.precos.completo), 'plano completo, por mês']]
+   .map(([v, t]) => '<div class="kpi"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+  '<div class="card" style="margin-top:16px"><h3>Cobertura da BNCC por disciplina</h3>' + cob.map(x => { const p = x.total ? Math.round(100 * x.c / x.total) : 0; return '<div class="bar"><span>' + x.d.nome + ' <span class="small muted">(' + x.sims.length + ' sim.)</span></span><span class="tr"><i style="width:' + p + '%;background:' + x.d.cor + '"></i></span><b class="n">' + p + '%</b></div>'; }).join('') +
+  '<p class="note">Percentual de temas da BNCC daquela disciplina que já têm ao menos um simulador publicado.</p></div>' +
+  '<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Últimas ocorrências</h3><button class="btn" id="vo">Ver todas</button></div>' + (O.length ? tabOcorr(O.slice(0, 5)) : '<p class="muted">Nenhuma ocorrência registrada neste aparelho.</p>') + '</div>';
+ $('#vo').onclick = () => admin('ocorr');
+}
+function admSims(el){
+ el.innerHTML = '<div class="card scroll"><h3>Simuladores</h3><p class="muted small">Desligue para ocultar um simulador do catálogo (por exemplo, enquanto corrige um problema).</p><table><thead><tr><th></th><th>Simulador</th><th class="esconde-m">Anos</th><th class="esconde-m">Temas</th><th>Publicado</th><th></th></tr></thead><tbody>' +
+  SIMS.map(m => '<tr><td><img class="mini" src="capas/' + m.id + '.jpg" alt=""></td><td><b>' + esc(m.nome) + '</b><br><span class="small muted">' + m.disc.map(d => DM[d].nome).join(' · ') + '</span></td><td class="small esconde-m">' + rotAno(m.anos[0]) + ' ao ' + rotAno(m.anos[m.anos.length - 1]) + '</td><td class="n esconde-m">' + m.temas.length + '</td>' +
+   '<td><input type="checkbox" class="sw" data-id="' + m.id + '" aria-label="Publicar ' + esc(m.nome) + '"' + (visivel(m) ? ' checked' : '') + '></td><td><div class="row"><button class="btn" data-ab="' + m.id + '">Abrir</button><button class="btn" data-te="' + m.id + '">Testar</button></div></td></tr>').join('') + '</tbody></table></div>';
+ $$('.sw', el).forEach(c => c.onchange = () => { CFG.ocultos = CFG.ocultos.filter(x => x !== c.dataset.id); if (!c.checked) CFG.ocultos.push(c.dataset.id); salvaCfg(); });
+ $$('[data-ab]', el).forEach(b => b.onclick = () => { history.replaceState(null, '', location.pathname); if (!S.user) return ir('entrar'); ir('player', b.dataset.ab); });
+ $$('[data-te]', el).forEach(b => b.onclick = () => { ADM = 'verificar'; admin(); admVerificar($('#acorpo'), [b.dataset.te]); });
+}
+let VERIF = {};
+function admVerificar(el, auto){
+ el.innerHTML = '<div class="card"><h3>Verificar simuladores neste aparelho</h3><p class="muted small">Abre cada simulador aqui mesmo, espera carregar e confere se o 3D apareceu e se houve erro. Faça no celular e no computador: o resultado vale para o aparelho e o navegador em uso (' + esc(aparelho()) + ').</p>' +
+  '<div class="row"><button class="btn pri" id="vt">Testar todos</button><span class="small muted" id="vs"></span></div>' +
+  '<div style="margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;align-items:start" id="vgr"><div class="scroll"><table><thead><tr><th>Simulador</th><th>Resultado</th><th>Tempo</th><th>Detalhe</th></tr></thead><tbody id="vtb"></tbody></table></div>' +
+  '<div style="border-radius:12px;overflow:hidden;border:1px solid var(--ln);height:380px;background:#0f1626"><iframe id="vfr" title="Teste" style="width:100%;height:100%;border:0"></iframe></div></div></div>';
+ if (matchMedia('(max-width:800px)').matches) { $('#vgr').style.gridTemplateColumns = '1fr'; }
+ const pinta = () => { if (!$('#vtb')) return; $('#vtb').innerHTML = SIMS.map(m => { const r = VERIF[m.id]; return '<tr><td><b>' + esc(m.nome) + '</b></td><td>' + (r ? '<span class="st ' + r.c + '">' + r.st + '</span>' : '<span class="muted small">—</span>') + '</td><td class="n">' + (r && r.t ? (r.t / 1000).toFixed(1) + ' s' : '') + '</td><td class="small muted">' + esc(r ? r.det || '' : '') + '</td></tr>'; }).join(''); };
+ pinta();
+ const testa = m => new Promise(res => {
+  const fr = $('#vfr'); if (!fr) return res();
+  const erros = [], t0 = performance.now(); let fim = false;
+  VERIF[m.id] = {st: 'Testando…', c: 'av'}; pinta();
+  const conclui = r => { if (fim) return; fim = true; VERIF[m.id] = r; if (!r.auto) registra({sim: m.id, tipo: 'verificação: ' + r.st, msg: r.det || '', auto: true}); pinta(); res(); };
+  const to = setTimeout(() => conclui({st: 'Não abriu', c: 'no', det: 'Passou de 40 s sem terminar de carregar', t: 40000}), 40000);
+  const liga = w => { try { w.addEventListener('error', e => { const msg = e.message || (e.target && e.target.src ? 'Falha ao carregar ' + e.target.src.split('/').pop() : ''); if (msg && !/sw\.js|ResizeObserver|fonts\.g/i.test(msg)) erros.push(msg); }, true); w.addEventListener('unhandledrejection', e => erros.push(String(e.reason && (e.reason.message || e.reason)))); } catch (e) {} };
+  fr.onload = () => { const tl = performance.now() - t0; liga(fr.contentWindow);
+   setTimeout(() => { clearTimeout(to); let cv = null, gl = null;
+    try { cv = fr.contentDocument.querySelector('canvas'); if (cv) gl = cv.getContext('webgl2') || cv.getContext('webgl'); } catch (e) {}
+    if (erros.length) conclui({st: 'Com erro', c: 'no', det: erros[0], t: tl});
+    else if (gl && gl.isContextLost()) conclui({st: '3D interrompido', c: 'no', det: 'Contexto WebGL perdido', t: tl});
+    else if (!cv) conclui({st: 'Abriu (sem 3D na tela inicial)', c: 'av', det: 'A tela inicial não tem cena 3D', t: tl, auto: true});
+    else conclui({st: 'Funcionando', c: 'ok', det: '', t: tl, auto: true}); }, 5000); };
+  fr.src = 'sims/' + m.id + '/index.html?t=' + Date.now(); liga(fr.contentWindow);
+ });
+ const roda = async ids => { $('#vt').disabled = true; for (const [i, id] of ids.entries()) { if (!$('#vfr')) return; $('#vs').textContent = 'Testando ' + (i + 1) + ' de ' + ids.length + '…'; await testa(SM[id]); }
+  if (!$('#vfr')) return; $('#vt').disabled = false; $('#vfr').src = 'about:blank';
+  const r = ids.map(id => VERIF[id]), bad = r.filter(x => x.c === 'no').length; $('#vs').textContent = bad ? bad + ' com problema. Os detalhes foram para Ocorrências.' : 'Todos abriram sem erro neste aparelho.'; };
+ $('#vt').onclick = () => roda(SIMS.map(m => m.id));
+ if (auto) roda(auto);
+}
+function tabOcorr(O){
+ return '<div class="scroll"><table><thead><tr><th>Quando</th><th>Simulador</th><th>Tipo</th><th>Aparelho</th><th>Detalhe</th></tr></thead><tbody>' + O.map(o => '<tr><td class="small">' + new Date(o.quando).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'}) + '</td><td>' + esc(SM[o.sim] ? SM[o.sim].nome : o.sim) + '</td><td><span class="tag' + (o.auto ? '' : ' hand') + '">' + esc(o.tipo) + '</span></td><td class="small">' + esc(o.aparelho) + '</td><td class="small muted" style="max-width:340px;word-break:break-word">' + esc(o.msg) + '</td></tr>').join('') + '</tbody></table></div>';
+}
+function admOcorr(el){
+ const O = ocorr();
+ el.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Ocorrências</h3><div class="row"><button class="btn" id="oc">Copiar como texto</button><button class="btn" id="ol">Limpar</button></div></div>' +
+  '<p class="muted small">Falhas detectadas automaticamente ao abrir simuladores (laranja: avisos enviados por quem usa). Nesta versão, ficam no aparelho em que aconteceram.</p>' + (O.length ? tabOcorr(O) : '<div class="empty">Nenhuma ocorrência registrada neste aparelho.</div>') + '<p class="note" id="om"></p></div>';
+ $('#oc').onclick = async () => { const t = O.map(o => [o.quando, o.sim, o.tipo, o.aparelho, o.msg].join(' | ')).join('\n'); try { await navigator.clipboard.writeText(t); $('#om').textContent = 'Copiado. Você pode colar e me enviar para eu corrigir.'; } catch (e) { $('#om').textContent = 'Não foi possível copiar.'; } };
+ $('#ol').onclick = () => { try { localStorage.removeItem(KO); } catch (e) {} admin('ocorr'); };
+}
+function admPrecos(el){
+ el.innerHTML = '<div class="card"><h3>Planos e preços</h3><p class="muted small">Valores mensais exibidos na página de planos e na assinatura.</p><form class="form" id="fp">' +
+  Object.keys(NPLANO).map(k => '<label class="f">' + NPLANO[k] + ' (R$ por mês)<input type="number" name="' + k + '" min="0" step="0.01" value="' + (+CFG.precos[k]).toFixed(2) + '" inputmode="decimal"></label>').join('') +
+  '<div class="row"><button class="btn pri">Salvar preços</button><span class="note" id="pm"></span></div></form><p class="note" style="margin-top:12px">A cobrança real (Pix, cartão, boleto) depende de um meio de pagamento integrado a um servidor. Nesta versão, as assinaturas são demonstração.</p></div>';
+ $('#fp').onsubmit = e => { e.preventDefault(); const f = e.target.elements; Object.keys(NPLANO).forEach(k => { const v = parseFloat(String(f[k].value).replace(',', '.')); if (v >= 0) CFG.precos[k] = Math.round(v * 100) / 100; }); salvaCfg(); $('#pm').textContent = 'Preços salvos.'; };
+}
+function admUsuarios(el){
+ const u = S.user;
+ el.innerHTML = '<div class="card"><h3>Usuários</h3><p class="muted small">Nesta versão não há servidor: cada cadastro fica só no aparelho de quem se cadastrou. Por isso a lista abaixo mostra apenas a conta deste aparelho.</p>' +
+  (u ? '<div class="scroll"><table><tbody><tr><th>Nome</th><td>' + esc(u.nome) + '</td></tr><tr><th>Perfil</th><td>' + (u.perfil === 'prof' ? 'Professor' : 'Estudante, ' + rotAno(u.ano)) + '</td></tr><tr><th>Criado em</th><td>' + esc(u.criado || '') + '</td></tr><tr><th>Assinaturas</th><td>' + ([S.ass.prof && 'Professor', S.ass.completo && 'Completo'].filter(Boolean).concat(S.ass.discs.map(d => DM[d].nome), S.ass.temas.filter(id => SM[id]).map(id => SM[id].nome)).join(', ') || 'Nenhuma') + '</td></tr><tr><th>Simuladores abertos</th><td>' + Object.keys(S.prog).length + '</td></tr></tbody></table></div>' +
+   '<div class="row" style="margin-top:12px"><button class="btn pri" id="ul">Liberar tudo para esta conta</button><button class="btn" id="ur">Remover assinaturas desta conta</button><span class="note" id="um"></span></div>' : '<div class="empty">Nenhuma conta neste aparelho.</div>') + '</div>' +
+  '<div class="card" style="margin-top:16px"><h3>Para gerenciar todos os usuários</h3><p class="small">Ver todas as escolas, professores e estudantes, com assinaturas e pagamentos, exige um servidor com banco de dados e login (por exemplo, Supabase) e um meio de pagamento (por exemplo, Mercado Pago). Com isso, esta tela passa a listar todos os usuários, com busca, bloqueio e histórico de pagamentos.</p></div>';
+ if (!u) return;
+ $('#ul').onclick = () => { S.ass.completo = true; if (ehProf()) S.ass.prof = true; S.ass.desde = S.ass.desde || hoje(); salva(); $('#um').textContent = 'Todos os simuladores liberados.'; };
+ $('#ur').onclick = () => { S.ass = {temas: [], discs: [], completo: false, prof: false}; salva(); $('#um').textContent = 'Assinaturas removidas.'; };
+}
+function admConfig(el){
+ el.innerHTML = '<div class="card"><h3>Aviso no topo</h3><p class="muted small">Uma mensagem curta mostrada em todas as telas (por exemplo, manutenção programada). Deixe vazio para não mostrar.</p><form class="row" id="fv"><input type="text" name="v" maxlength="140" value="' + esc(CFG.aviso) + '" style="flex:1;min-width:220px;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px"><button class="btn pri">Salvar aviso</button></form></div>' +
+  '<div class="card" style="margin-top:16px"><h3>Senha de administrador</h3><form class="row" id="fs"><input type="password" name="p" minlength="4" maxlength="40" placeholder="Nova senha" autocomplete="new-password" style="flex:1;min-width:200px;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px"><button class="btn">Trocar senha</button></form></div>' +
+  '<div class="card" style="margin-top:16px"><h3>Publicar estas configurações para todos</h3><p class="muted small">Simuladores ocultos, preços e aviso ficam salvos neste aparelho. Para valerem para todos, baixe o arquivo e envie para publicação: ele entra no site como <code>dados/config.json</code>.</p><div class="row"><button class="btn pri" id="cx">Baixar configurações</button><label class="btn" style="cursor:pointer">Carregar arquivo<input type="file" id="ci" accept="application/json" hidden></label><button class="btn" id="cr">Restaurar padrão</button></div></div>' +
+  '<p class="note" id="cm" style="margin-top:12px"></p>';
+ const msg = t => $('#cm').textContent = t;
+ $('#fv').onsubmit = e => { e.preventDefault(); CFG.aviso = e.target.elements.v.value.trim(); salvaCfg(); topo(); msg('Aviso salvo.'); };
+ $('#fs').onsubmit = async e => { e.preventDefault(); const v = e.target.elements.p.value; if (v.length < 4) return msg('Use pelo menos 4 caracteres.'); CFG.pin = await hashPin(v); salvaCfg(); try { sessionStorage.setItem(KS, CFG.pin); } catch (er) {} e.target.reset(); msg('Senha trocada.'); };
+ $('#cx').onclick = () => { const {pin, ...pub} = CFG; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pub, null, 2)], {type: 'application/json'})); a.download = 'config.json'; a.click(); msg('Arquivo baixado.'); };
+ $('#ci').onchange = async e => { try { const c = JSON.parse(await e.target.files[0].text()); CFG.ocultos = Array.isArray(c.ocultos) ? c.ocultos : []; CFG.precos = Object.assign({}, CFG0.precos, c.precos); CFG.aviso = String(c.aviso || ''); salvaCfg(); topo(); msg('Configurações carregadas.'); } catch (er) { msg('Arquivo inválido.'); } };
+ $('#cr').onclick = () => { CFG = Object.assign(JSON.parse(JSON.stringify(CFG0)), {pin: CFG.pin}); salvaCfg(); topo(); msg('Padrão restaurado.'); };
+}
+/* configurações publicadas para todos (dados/config.json), usadas quando o aparelho não tem configuração própria do administrador */
+(async () => { try { if (localStorage.getItem(KA)) return; const r = await fetch('dados/config.json', {cache: 'no-store'}); if (!r.ok) return; const c = await r.json();
+ CFG.ocultos = Array.isArray(c.ocultos) ? c.ocultos : []; CFG.precos = Object.assign({}, CFG0.precos, c.precos); CFG.aviso = String(c.aviso || ''); topo(); if (VIEW === 'explorar' || VIEW === 'planos') (TELAS[VIEW])(); } catch (e) {} })();
+
+const TELAS = {entrar, explorar, planos, player, progresso, turmas, atividades, curadoria, dados, conta, admin};
+try { history.scrollRestoration = 'manual'; } catch (e) {}
+const inicia = () => { if (location.hash === '#admin') return ir('admin'); ir(S.user && S.user.sessao !== false ? 'explorar' : 'entrar'); };
+window.addEventListener('hashchange', () => { if (location.hash === '#admin') ir('admin'); });
+$('#lkadm').onclick = e => { e.preventDefault(); history.replaceState(null, '', '#admin'); ir('admin'); };
 inicia();
 }

@@ -53,3 +53,15 @@ Cada simulador lista suas fontes e créditos na aba **Saiba mais**. Pendências 
 - `sims/laboratorio-quimica`: conferir os dados dos elementos com o arquivo oficial do PubChem.
 - `sims/robotica`: os textos das habilidades da BNCC Computação (códigos EFxxCO) vieram de duas transcrições independentes que coincidem; conferir com o PDF oficial do MEC (Anexo ao Parecer CNE/CEB nº 2/2022).
 - `sims/english` e `sims/leitura`: a pronúncia usa a voz do próprio navegador (Web Speech API); a qualidade e o sotaque variam conforme o aparelho.
+
+## Área administrativa
+
+Acesso pelo menu da conta (perfil Professor) ou pelo link no rodapé (`#admin`). Na primeira entrada, cria-se uma senha de administrador (guardada só no aparelho, com hash SHA-256).
+
+- **Painel**: simuladores publicados, cobertura da BNCC por disciplina, ocorrências recentes.
+- **Simuladores**: publicar/ocultar do catálogo, abrir, testar.
+- **Verificar simuladores**: abre cada simulador no próprio aparelho e confere carregamento, 3D (WebGL) e erros.
+- **Ocorrências**: falhas detectadas automaticamente pelo player (sem WebGL, demora, erro de script, 3D interrompido por memória) e avisos enviados pelos usuários.
+- **Planos e preços**, **Usuários** (conta do aparelho) e **Configurações** (aviso no topo, senha, exportar/importar `dados/config.json`).
+
+Limite desta versão: sem servidor, cada cadastro, ocorrência e configuração fica no aparelho. Configurações valem para todos quando publicadas em `dados/config.json`. Gestão real de usuários e pagamentos exige backend (ex.: Supabase + meio de pagamento).
