@@ -17,6 +17,7 @@ const guardaToken = t => { TOKEN = t || ''; try { t ? localStorage.setItem(KT, t
 const temDigital = () => !!(window.PublicKeyCredential && navigator.credentials && window.SimpleWebAuthnBrowser);
 let TS_KEY = null, TS_PRONTO = null;
 async function chamar(caminho, dados, metodo){
+ if (typeof API_OK !== 'undefined' && !API_OK) throw new Error('Esta é uma prévia. Para criar conta, entrar e assinar, abra imersa.vercel.app.');
  const h = {'Content-Type': 'application/json'}; if (TOKEN) h.Authorization = 'Bearer ' + TOKEN;
  let r; try { r = await fetch('/api/' + caminho, {method: metodo || 'POST', headers: h, body: metodo === 'GET' ? undefined : JSON.stringify(dados || {})}); }
  catch (e) { throw new Error('Sem conexão com o servidor. Verifique a internet.'); }
