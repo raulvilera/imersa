@@ -1,7 +1,7 @@
-/* POST /api/checkout  {tipo, alvo, metodo:'cartao'|'avulso', email}  (com sessão e digital confirmada há menos de 10 min)
-   cartao → assinatura mensal com cobrança automática no cartão (preapproval)
-   avulso → 1 mês pago com Pix, boleto ou cartão (Checkout Pro)
-   Responde {url}: a página segura do Mercado Pago onde a pessoa paga. */
+/* POST /api/checkout  {tipo, alvo, metodo:'cartao'|'pix'|'avulso', email}  (com sessão e digital confirmada há pouco)
+   cartao → assinatura mensal com cobrança automática no cartão (preapproval) → {url}
+   pix    → cobrança Pix criada aqui mesmo → {pix:{qr, copiaecola, expira, id}} (o QR aparece dentro da Imersa)
+   avulso → 1 mês por boleto ou cartão à vista (Checkout Pro) → {url} */
 const {item, ext, mp, origem, corpo, responde, falha} = require('./_mp');
 const {sessao} = require('./_auth');
 const {db} = require('./_db');
@@ -27,6 +27,17 @@ module.exports = async (req, res) => {
    await sql`insert into compras (ext, usuario_id, pre, modo) values (${er}, ${s.id}, ${p.id}, 'mensal') on conflict do nothing`;
    return responde(res, 200, {url: p.init_point, modo: 'mensal'});
   }
+  if (b.metodo === 'pix') {
+   const expira = new Date(Date.now() + 30 * 60e3);
+   const p = await mp('/v1/payments', {method: 'POST', idem: er + ':pix:' + Math.floor(Date.now() / 60e3), body: {
+    transaction_amount: it.valor, description: it.titulo + ' · 1 mês', payment_method_id: 'pix',
+    payer: {email}, external_reference: er, date_of_expiration: expira.toISOString().replace('Z', '-00:00'),
+    statement_descriptor: 'IMERSA', metadata: {tipo: it.tipo, alvo: it.alvo}}}).catch(e => { throw traduz(e); });
+   const t = (p.point_of_interaction || {}).transaction_data || {};
+   if (!t.qr_code) { const e = new Error('O Mercado Pago não gerou o código Pix. Confira se a conta que recebe tem uma chave Pix cadastrada.'); e.status = 502; throw e; }
+   await sql`insert into compras (ext, usuario_id, pre, modo) values (${er}, ${s.id}, null, 'avulso') on conflict do nothing`;
+   return responde(res, 200, {modo: 'pix', pix: {id: String(p.id), qr: t.qr_code_base64, copiaecola: t.qr_code, link: t.ticket_url, expira: expira.toISOString(), valor: it.valor}});
+  }
   const pref = await mp('/checkout/preferences', {method: 'POST', body: {
    items: [{id: it.tipo + (it.alvo ? '-' + it.alvo : ''), title: it.titulo + ' · 1 mês', quantity: 1, unit_price: it.valor, currency_id: 'BRL'}],
    payer: {email}, external_reference: er, statement_descriptor: 'IMERSA',
@@ -36,3 +47,11 @@ module.exports = async (req, res) => {
   return responde(res, 200, {url: pref.init_point, modo: 'avulso'});
  } catch (e) { falha(res, e); }
 };
+/* mensagens do Mercado Pago em português claro */
+function traduz(e){
+ const m = String(e.message || '') + ' ' + JSON.stringify(e.mp || {});
+ if (/key enabled|without key|QR render|pix/i.test(m) && /key|chave/i.test(m)) e.message = 'A conta do Mercado Pago que recebe os pagamentos ainda não tem chave Pix cadastrada. Cadastre uma chave no app do Mercado Pago (Pix → Minhas chaves) e tente de novo.';
+ else if (/payer.*(collector|forbidden|same)|invalid users involved|cannot pay yourself|collector.*payer/i.test(m)) e.message = 'Não é possível pagar com o mesmo e-mail da conta que recebe. Use o e-mail de quem vai pagar.';
+ else if (/email/i.test(m)) e.message = 'O Mercado Pago recusou este e-mail. Confira o e-mail de quem vai pagar.';
+ return e;
+}

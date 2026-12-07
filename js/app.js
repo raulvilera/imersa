@@ -336,12 +336,15 @@ function assinar(m, so){
   '<fieldset style="border:0;padding:0;margin:0"><legend class="small" style="font-weight:700;margin-bottom:6px">Plano</legend>' +
   ops.map(([k, t, a, d], i) => '<label class="opcao"><input type="radio" name="pl" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + PRECOS[k][0] + ' · ' + PRECOS[k][1] + '</b><br><span class="small muted">' + d + '</span></span></label>').join('') + '</fieldset>' +
   '<fieldset style="border:0;padding:0;margin:10px 0 0"><legend class="small" style="font-weight:700;margin-bottom:6px">Forma de pagamento</legend>' +
-  '<label class="opcao"><input type="radio" name="mt" value="cartao" checked><span><b>Cartão de crédito · renova sozinho todo mês</b><br><span class="small muted">Cobrança mensal automática. Cancele quando quiser em Planos.</span></span></label>' +
-  '<label class="opcao"><input type="radio" name="mt" value="avulso"><span><b>Pix, boleto ou cartão · paga 1 mês</b><br><span class="small muted">Acesso por 31 dias a partir da confirmação. Sem renovação automática.</span></span></label></fieldset>' +
+  '<label class="opcao"><input type="radio" name="mt" value="pix" checked><span><b>Pix · 1 mês</b><br><span class="small muted">O QR Code e o Pix copia e cola aparecem aqui mesmo. Acesso liberado na hora, por 31 dias.</span></span></label>' +
+  '<label class="opcao"><input type="radio" name="mt" value="cartao"><span><b>Cartão de crédito · renova sozinho todo mês</b><br><span class="small muted">Cobrança mensal automática. Cancele quando quiser em Planos.</span></span></label>' +
+  '<label class="opcao"><input type="radio" name="mt" value="avulso"><span><b>Boleto ou cartão à vista · 1 mês</b><br><span class="small muted">Pelo site do Mercado Pago. Boleto compensa em até 2 dias úteis.</span></span></label></fieldset>' +
   '<label class="f" style="margin-top:10px">' + (ehProf() || idade() >= 18 ? 'Seu e-mail' : 'E-mail do responsável que vai pagar') + '<input type="email" id="pem" value="' + esc(emailIni) + '" autocomplete="email" style="width:100%;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px"></label>' +
   '<p class="note">Primeiro você confirma com a sua digital; depois vai para o ambiente seguro do Mercado Pago. Os dados do cartão não passam pela Imersa.</p><p class="note" id="perr" role="alert" style="color:var(--bad)"></p>' +
   '<div class="row"><button class="btn pri" id="ok">' + (API_OK ? 'Ir para o pagamento' : 'Abrir o site para pagar') + '</button><button class="btn" id="cx">Cancelar</button></div></div>';
  modal.hidden = false; $('#ok').focus();
+ const rotOk = () => { if (API_OK) $('#ok').textContent = $('input[name=mt]:checked', modal).value === 'pix' ? 'Gerar Pix' : 'Ir para o pagamento'; };
+ $$('input[name=mt]', modal).forEach(r => r.onchange = rotOk); rotOk();
  $('#cx').onclick = () => modal.hidden = true;
  $('#ok').onclick = async () => {
   if (!API_OK) { window.open(SITE, '_blank', 'noopener'); return; }
@@ -352,13 +355,41 @@ function assinar(m, so){
    ok.textContent = 'Confirme com a sua digital…'; await confirmaDigital();
    ok.textContent = 'Preparando o pagamento…'; PAG.email = email; salvaPag();
    const j = await api('checkout', {tipo, alvo, metodo, email});
+   if (j.modo === 'pix') return telaPix(j.pix, m);
    location.href = j.url;
-  } catch (e) { $('#perr').textContent = e.message; ok.disabled = false; ok.textContent = 'Ir para o pagamento'; }
+  } catch (e) { $('#perr').textContent = e.message; ok.disabled = false; rotOk(); }
  };
 }
 modal.onclick = e => { if (e.target === modal) modal.hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.hidden = true; });
 
+/* Pix dentro da Imersa: QR Code, copia e cola e liberação automática */
+let PIXVIG = null;
+function telaPix(px, m){
+ clearInterval(PIXVIG);
+ modal.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="pxt" style="max-width:440px;text-align:center"><h2 id="pxt">Pague com Pix</h2><p class="muted" style="margin-top:-4px">' + reais(px.valor) + ' · válido por <b id="pxc">30:00</b></p>' +
+  (px.qr ? '<div style="background:#fff;border-radius:16px;padding:12px;width:min(260px,70vw);margin:14px auto"><img alt="QR Code do Pix" src="data:image/png;base64,' + px.qr + '" style="width:100%;display:block"></div>' : '') +
+  '<p class="small muted">Abra o app do seu banco, escolha Pix e leia o QR Code, ou copie o código abaixo.</p>' +
+  '<textarea readonly id="pxcod" rows="3" style="width:100%;font:12px/1.4 ui-monospace,monospace;padding:10px;border-radius:12px;resize:none">' + esc(px.copiaecola) + '</textarea>' +
+  '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn pri" id="pxcp">Copiar código Pix</button><button class="btn" id="pxx">Fechar</button></div>' +
+  '<p class="note" id="pxs" role="status" style="margin-top:14px"><span class="spin" style="width:14px;height:14px;border-width:2px;vertical-align:-2px"></span> Aguardando o pagamento… o acesso é liberado sozinho.</p></div>';
+ modal.hidden = false;
+ $('#pxcp').onclick = async () => { try { await navigator.clipboard.writeText(px.copiaecola); $('#pxcp').textContent = 'Código copiado!'; } catch (e) { $('#pxcod').select(); document.execCommand && document.execCommand('copy'); $('#pxcp').textContent = 'Código copiado!'; } };
+ const fecha = () => { clearInterval(PIXVIG); modal.hidden = true; };
+ $('#pxx').onclick = fecha;
+ const fim = new Date(px.expira).getTime(); let n = 0;
+ PIXVIG = setInterval(async () => {
+  if (modal.hidden || !$('#pxs')) return clearInterval(PIXVIG);
+  const r = Math.max(0, fim - Date.now()); $('#pxc').textContent = String(Math.floor(r / 60e3)).padStart(2, '0') + ':' + String(Math.floor(r / 1e3) % 60).padStart(2, '0');
+  if (!r) { clearInterval(PIXVIG); $('#pxs').textContent = 'Este código expirou. Feche e gere um novo.'; return; }
+  if (++n % 4) return;
+  try { await sincroniza(); } catch (e) { return; }
+  if (temSim(m) || (PAG.itens || []).some(i => i.ativo && i.modo === 'avulso' && Date.now() - new Date(i.ate) > -31.5 * 864e5 && Date.now() - new Date(i.ate) < -30 * 864e5)) {
+   clearInterval(PIXVIG); $('#pxs').innerHTML = '<b style="color:var(--ok)">Pagamento confirmado!</b> Seus simuladores estão liberados.';
+   setTimeout(() => { modal.hidden = true; if (SM[m.id] && temSim(SM[m.id])) ir('player', m.id); else ir('planos'); }, 1800);
+  }
+ }, 1000);
+}
 function planos(){
  const a = S.ass, adm = [];
  if (a.prof) adm.push('Plano Professor'); if (a.completo) adm.push('Todas as disciplinas');
