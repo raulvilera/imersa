@@ -183,49 +183,128 @@ export class Fracoes {
 
 /* ======================= PITÁGORAS ======================= */
 export class Pitagoras {
-  constructor(app) { this.app = app; this.a = 3; this.b = 4; this.malha = true; }
+  constructor(app) { this.app = app; this.a = 3; this.b = 4; this.malha = true; this.alt = 0.6; this.fase = 'parado'; }
   get c() { return Math.hypot(this.a, this.b); }
+  get terno() { const c = this.c; return Number.isInteger(this.a) && Number.isInteger(this.b) && Math.abs(c - Math.round(c)) < 1e-9 && c <= 15; }
   montar() {
-    const cena = this.app.cena; cena.limpar();
-    const g = new THREE.Group(); cena.raiz.add(g);
-    const a = this.a, b = this.b, c = this.c;
-    // triângulo retângulo: ângulo reto na origem, cateto b no eixo x, cateto a no eixo y
+    const cena = this.app.cena; cena.limpar(); this.fase = 'parado';
+    const g = new THREE.Group(); cena.raiz.add(g); this.g = g;
+    const a = this.a, b = this.b, c = this.c, H = this.alt;
+    /* sombras suaves sobre uma mesa invisível: dá a sensação de profundidade */
+    const R = cena.renderer, luz = cena.luzes[1];
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+    luz.castShadow = true; luz.shadow.mapSize.set(2048, 2048); luz.shadow.bias = -0.0004; luz.shadow.normalBias = 0.02;
+    const S = Math.max(a, b, c) * 2.2; Object.assign(luz.shadow.camera, {left: -S, right: S, top: S, bottom: -S, near: 0.5, far: 80}); luz.shadow.camera.updateProjectionMatrix();
+    const luzPos = luz.position.clone(); luz.position.set(-6, -10, 18).normalize().multiplyScalar(30); luz.target.position.set(0, 0, 0); cena.scene.add(luz.target);
+    cena.aoLimpar(() => { luz.castShadow = false; luz.position.copy(luzPos); });
     const A = new THREE.Vector2(0, 0), B = new THREE.Vector2(b, 0), Cc = new THREE.Vector2(0, a);
-    const tri = new THREE.Shape([A, B, Cc]);
-    g.add(new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 0.25, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: 0xe8edf5, roughness: 0.4 })));
-    const quadrado = (p, q, cor, lado) => {
-      // quadrado construído sobre o segmento pq, do lado de fora do triângulo
+    // triângulo: prisma mais alto que os quadrados, com borda arredondada
+    const tri = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([A, B, Cc]), {depth: H * 1.25, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2}),
+      new THREE.MeshStandardMaterial({color: 0xf1f4f9, roughness: 0.35, metalness: 0.05}));
+    tri.castShadow = tri.receiveShadow = true; g.add(tri);
+    this.quads = {};
+    const quadrado = (nome, p, q, cor, lado) => {
       const d = q.clone().sub(p), n = new THREE.Vector2(d.y, -d.x);
       const centroTri = new THREE.Vector2(b / 3, a / 3), meio = p.clone().add(q).multiplyScalar(0.5);
       if (n.dot(centroTri.clone().sub(meio)) > 0) n.negate();
-      const s = new THREE.Shape([p, q, q.clone().add(n), p.clone().add(n)]);
-      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.5, transparent: true, opacity: 0.85 }));
-      g.add(m);
-      if (this.malha && Number.isInteger(+lado.toFixed(6)) && lado <= 15) {
-        const L = Math.round(lado), u = d.clone().divideScalar(L), v = n.clone().divideScalar(L), pts = [];
-        for (let i = 0; i <= L; i++) { const a1 = p.clone().add(u.clone().multiplyScalar(i)); pts.push(a1.x, a1.y, 0.13, a1.x + n.x, a1.y + n.y, 0.13); const b1 = p.clone().add(v.clone().multiplyScalar(i)); pts.push(b1.x, b1.y, 0.13, b1.x + d.x, b1.y + d.y, 0.13); }
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-        g.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x0b1820, transparent: true, opacity: 0.5 })));
-      }
+      const L = Math.round(lado), inteiro = Math.abs(lado - L) < 1e-6 && L <= 15;
       const cen = p.clone().add(q).add(q.clone().add(n)).add(p.clone().add(n)).multiplyScalar(0.25);
-      const lbl = placaTexto(`${nf(lado * lado)}`, { cor: '#0b1820', px: 72, larg: Math.max(0.5, lado * 0.22) }); lbl.position.set(cen.x, cen.y, 0.2); g.add(lbl);
+      const ang = Math.atan2(d.y, d.x), rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang);
+      const info = {p, d, n, L, inteiro, cor, cen, rot, celulas: []};
+      // base fina: marca o contorno do quadrado (vira "molde" durante a demonstração)
+      const base = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([p, q, q.clone().add(n), p.clone().add(n)]), {depth: 0.06, bevelEnabled: false}),
+        new THREE.MeshStandardMaterial({color: new THREE.Color(cor).multiplyScalar(0.45), roughness: 0.8}));
+      base.receiveShadow = true; g.add(base); info.base = base;
+      if (this.malha && inteiro) {
+        // cada unidade de área vira um bloco: dá para contar e ver o volume
+        const geo = new THREE.BoxGeometry(0.9, 0.9, H), mat = new THREE.MeshStandardMaterial({color: cor, roughness: 0.42, metalness: 0.04});
+        const im = new THREE.InstancedMesh(geo, mat, L * L); im.castShadow = im.receiveShadow = true;
+        const u = d.clone().divideScalar(L), v = n.clone().divideScalar(L), m4 = new THREE.Matrix4(), cor2 = new THREE.Color();
+        let k = 0;
+        for (let i = 0; i < L; i++) for (let j = 0; j < L; j++) {
+          const pos = p.clone().add(u.clone().multiplyScalar(i + 0.5)).add(v.clone().multiplyScalar(j + 0.5));
+          const P = new THREE.Vector3(pos.x, pos.y, 0.06 + H / 2); info.celulas.push({pos: P, i, j});
+          m4.compose(P, rot, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(k, m4);
+          im.setColorAt(k, cor2.set(cor).offsetHSL(0, 0, ((i + j) % 2 ? -0.035 : 0.03))); k++;
+        }
+        im.instanceMatrix.needsUpdate = true; g.add(im); info.blocos = im;
+      } else {
+        const s = new THREE.Shape([p, q, q.clone().add(n), p.clone().add(n)]);
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, {depth: H, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2}), new THREE.MeshStandardMaterial({color: cor, roughness: 0.45}));
+        m.position.z = 0.06; m.castShadow = m.receiveShadow = true; g.add(m); info.solido = m;
+      }
+      const lbl = placaTexto(`${nf(lado * lado)}`, {cor: '#ffffff', fundo: 'rgba(11,24,32,.72)', px: 72, larg: Math.max(0.7, lado * 0.24)});
+      lbl.position.set(cen.x, cen.y, 0.06 + H + 0.35); g.add(lbl); info.rotulo = lbl;
+      this.quads[nome] = info;
     };
-    quadrado(A, B, 0x58b8ff, b); quadrado(Cc, A, 0xffb347, a); quadrado(B, Cc, 0x8ee36a, c);
-    const lbl = (t, x, y, cor) => { const m = placaTexto(t, { cor, px: 60, larg: 0.5 }); m.position.set(x, y, 0.3); g.add(m); };
-    lbl(`b = ${nf(b)}`, b / 2, 0.45, '#16202a'); lbl(`a = ${nf(a)}`, 0.75, a / 2, '#16202a'); lbl(`c = ${nf(c)}`, b / 2 - 0.35, a / 2 - 0.2, '#16202a');
-    const bb = new THREE.Box3().setFromObject(g), cen = bb.getCenter(new THREE.Vector3()); g.position.sub(cen);
+    quadrado('b', A, B, 0x58b8ff, b); quadrado('a', Cc, A, 0xffb347, a); quadrado('c', B, Cc, 0x8ee36a, c);
+    const lbl = (t, x, y) => { const m = placaTexto(t, {cor: '#16202a', px: 60, larg: 0.55}); m.position.set(x, y, H * 1.25 + 0.12); g.add(m); };
+    lbl(`b = ${nf(b)}`, b / 2, 0.45); lbl(`a = ${nf(a)}`, 0.75, a / 2); lbl(`c = ${nf(c)}`, b / 2 - 0.35, a / 2 - 0.2);
+    // mesa que recebe as sombras
+    const mesa = new THREE.Mesh(new THREE.PlaneGeometry(S * 2, S * 2), new THREE.ShadowMaterial({opacity: 0.28}));
+    mesa.receiveShadow = true; mesa.position.z = -0.001; g.add(mesa);
+    const bb = new THREE.Box3().setFromObject(tri); for (const q of Object.values(this.quads)) bb.expandByObject(q.base);
+    const cen = bb.getCenter(new THREE.Vector3()); g.position.set(-cen.x, -cen.y, 0);
     const sz = bb.getSize(new THREE.Vector3());
-    cena.enquadrarCaixa(sz.x + 1, sz.y + 1, [0.15, -0.2, 1], [0, 0, 0]);
+    cena.enquadrarCaixa(sz.x + 1.5, sz.y + 1.5, [0.3, -0.85, 1.1], [0, -sz.y * 0.04, 0], 1.3);
+    cena.controls.maxPolarAngle = Math.PI * 0.62;
+  }
+  /* demonstração: os blocos de a² e b² voam e enchem exatamente o quadrado c² */
+  demonstrar() {
+    if (!this.terno || !this.malha) return;
+    this.montar();
+    const Qa = this.quads.a, Qb = this.quads.b, Qc = this.quads.c, cena = this.app.cena;
+    Qc.blocos.visible = false; Qc.rotulo.visible = false;
+    Qc.base.material = new THREE.MeshStandardMaterial({color: Qc.cor, roughness: 0.6, transparent: true, opacity: 0.45});
+    // ordem de chegada: preenche c² fileira por fileira, a partir da hipotenusa
+    const alvos = Qc.celulas.slice().sort((x, y) => x.j - y.j || x.i - y.i);
+    const origens = [...Qa.celulas.map((c, k) => ({c, Q: Qa, k})), ...Qb.celulas.map((c, k) => ({c, Q: Qb, k}))];
+    const geo = new THREE.BoxGeometry(0.9, 0.9, this.alt);
+    const voo = origens.map((o, idx) => {
+      const mat = new THREE.MeshStandardMaterial({color: o.Q.cor, roughness: 0.42});
+      const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true;
+      m.position.copy(o.c.pos); m.quaternion.copy(o.Q.rot); this.g.add(m);
+      return {m, de: o.c.pos.clone(), para: alvos[idx].pos.clone(), q0: o.Q.rot.clone(), q1: Qc.rot.clone(), t0: idx * 0.045, Q: o.Q, k: o.k};
+    });
+    // esconde os blocos de origem (cada um sai quando começa a voar)
+    const esconde = (Q, k) => { const m4 = new THREE.Matrix4(); Q.blocos.getMatrixAt(k, m4); m4.scale(new THREE.Vector3(0, 0, 0)); Q.blocos.setMatrixAt(k, m4); Q.blocos.instanceMatrix.needsUpdate = true; };
+    const dur = 0.9, fim = voo[voo.length - 1].t0 + dur + 0.3; let t = 0, chegaram = 0;
+    this.fase = 'animando'; this.contador = 0; this.app.atualizarRelogio();
+    Qa.rotulo.visible = Qb.rotulo.visible = false;
+    cena._anima = dt => {
+      t += Math.min(dt, 0.05);
+      let n = 0;
+      for (const v of voo) {
+        const s = Math.min(1, Math.max(0, (t - v.t0) / dur));
+        if (s > 0 && !v.saiu) { v.saiu = true; esconde(v.Q, v.k); }
+        const e = s < 0.5 ? 4 * s * s * s : 1 - Math.pow(-2 * s + 2, 3) / 2;
+        v.m.position.lerpVectors(v.de, v.para, e); v.m.position.z += Math.sin(Math.PI * e) * (2.2 + this.c * 0.25);
+        v.m.quaternion.slerpQuaternions(v.q0, v.q1, e);
+        if (s >= 1) n++;
+      }
+      if (n !== chegaram) { chegaram = n; this.contador = n; this.app.atualizarRelogio(); }
+      if (t >= fim) { cena._anima = null; this.fase = 'pronto'; Qc.rotulo.visible = true; this.app.atualizarRelogio(); this.app.dica && this.app.dica(`Os ${nf(this.a ** 2)} blocos de a² e os ${nf(this.b ** 2)} de b² encheram exatamente os ${nf(this.c ** 2)} de c².`); }
+    };
   }
   lateral() {
+    const pode = this.terno && this.malha;
     return `<section><h3>Catetos</h3>${faixa('pA', 'Cateto a', 1, 12, 0.5, this.a, v => nf(v, 1))}${faixa('pB', 'Cateto b', 1, 12, 0.5, this.b, v => nf(v, 1))}
-      <label class="chave"><span>Malha de quadradinhos (lados inteiros)</span><input type="checkbox" id="cMalha" ${this.malha ? 'checked' : ''}></label></section>
+      ${faixa('pH', 'Altura dos blocos', 0.1, 2, 0.1, this.alt, v => nf(v, 1))}
+      <label class="chave"><span>Blocos de 1 × 1 (lados inteiros)</span><input type="checkbox" id="cMalha" ${this.malha ? 'checked' : ''}></label></section>
+      <section><h3>Demonstração em 3D</h3><p class="mini">Os blocos de a² e de b² voam e enchem o quadrado da hipotenusa.</p>
+      <button class="btn pri bloco" id="bDemo" ${pode ? '' : 'disabled'}>Encher c² com a² + b²</button>
+      ${pode ? '' : '<p class="mini">Escolha um terno pitagórico abaixo (lados inteiros) e ligue os blocos.</p>'}
+      <button class="btn bloco" id="bRefaz" style="margin-top:8px">Montar de novo</button></section>
       <section><h3>Ternos pitagóricos</h3><div class="grade2" id="ternos">${[[3, 4], [6, 8], [5, 12], [8, 15], [9, 12], [7, 24]].filter(([x, y]) => x <= 12 && y <= 12).map(([x, y]) => `<button class="btn" data-a="${x}" data-b="${y}">${x}, ${y}, ${Math.hypot(x, y)}</button>`).join('')}</div></section>`;
   }
   ligar(el) {
-    const upd = () => { this.montar(); this.app.atualizarPainel(); this.app.atualizarRelogio(); };
+    const demoOk = () => { const b = document.getElementById('bDemo'); if (b) b.disabled = !(this.terno && this.malha); };
+    const upd = () => { this.montar(); this.app.atualizarPainel(); this.app.atualizarRelogio(); demoOk(); };
     ligarFaixa('pA', v => { this.a = v; upd(); }, v => nf(v, 1)); ligarFaixa('pB', v => { this.b = v; upd(); }, v => nf(v, 1));
-    document.getElementById('cMalha').onchange = e => { this.malha = e.target.checked; upd(); };
+    ligarFaixa('pH', v => { this.alt = v; this.montar(); }, v => nf(v, 1));
+    document.getElementById('cMalha').onchange = e => { this.malha = e.target.checked; upd(); this.app.atualizarLateral(); };
+    document.getElementById('bDemo').onclick = () => this.demonstrar();
+    document.getElementById('bRefaz').onclick = () => { this.montar(); this.app.atualizarRelogio(); };
     el.querySelectorAll('#ternos button').forEach(bt => bt.onclick = () => { this.a = +bt.dataset.a; this.b = +bt.dataset.b; upd(); this.app.atualizarLateral(); });
   }
   painel() {
@@ -237,7 +316,7 @@ export class Pitagoras {
       <div class="cartao"><h3>Razões trigonométricas</h3><p class="mini">Para o ângulo θ oposto ao cateto a (θ ≈ ${nf(th, 1)}°):</p>
       <dl class="kv"><dt>sen θ = a / c</dt><dd>${nf(a / c, 4)}</dd><dt>cos θ = b / c</dt><dd>${nf(b / c, 4)}</dd><dt>tg θ = a / b</dt><dd>${nf(a / b, 4)}</dd><dt>sen²θ + cos²θ</dt><dd>${nf((a / c) ** 2 + (b / c) ** 2, 4)}</dd></dl></div>`;
   }
-  relogio() { return `<b>${nf(this.a * this.a)} + ${nf(this.b * this.b)} = ${nf(this.c ** 2)}</b>`; }
+  relogio() { if (this.fase === 'animando') return `<b>${this.contador || 0} de ${nf(this.c ** 2)} blocos no lugar</b>`; return `<b>${nf(this.a * this.a)} + ${nf(this.b * this.b)} = ${nf(this.c ** 2)}${this.fase === 'pronto' ? ' ✓' : ''}</b>`; }
 }
 
 /* ======================= PROBABILIDADE ======================= */
