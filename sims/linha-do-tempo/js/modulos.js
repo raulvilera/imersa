@@ -126,8 +126,46 @@ function texturaMapa() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 export class Navegacoes {
-  constructor(app) { this.app = app; this.ativas = new Set(['gama', 'cabral']); this.t = 1; this.foco = 'cabral'; }
-  montar() {
+  constructor(app) { this.app = app; this.ativas = new Set(['gama', 'cabral']); this.t = 1; this.foco = 'cabral'; this.vista = 'globo'; }
+  montar() { if (this.vista === 'globo') return this.montarGlobo(); this.montarPlano(); }
+  /* ----- globo: rotas por arcos de círculo máximo entre as paradas ----- */
+  montarGlobo() {
+    const cena = this.app.cena; cena.limpar();
+    const g = new THREE.Group(); cena.raiz.add(g);
+    this.tex = this.tex || texturaMapa();
+    const R = 5;
+    // mesma convenção da SphereGeometry, para que pontos e textura coincidam
+    const sp = (la, lo, r = R) => { const ph = (lo + 180) / 180 * Math.PI, th = (90 - la) / 180 * Math.PI; return new THREE.Vector3(-r * Math.cos(ph) * Math.sin(th), r * Math.cos(th), r * Math.sin(ph) * Math.sin(th)); };
+    this.R = R;
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshStandardMaterial({ map: this.tex, roughness: 0.85 })));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.04, 64, 48), new THREE.MeshBasicMaterial({ color: 0x6fb6ff, transparent: true, opacity: 0.12, side: THREE.BackSide })));
+    this.rotas = []; const centro = new THREE.Vector3();
+    for (const v of C.VIAGENS) {
+      if (!this.ativas.has(v.id)) continue;
+      const pts = [];
+      for (let i = 0; i < v.pontos.length - 1; i++) {
+        const a = sp(v.pontos[i][0], v.pontos[i][1], 1), b = sp(v.pontos[i + 1][0], v.pontos[i + 1][1], 1), ang = a.angleTo(b), n = Math.max(2, Math.ceil(ang / 0.02));
+        for (let k = 0; k < n; k++) { const u = k / n, s0 = Math.sin((1 - u) * ang) / Math.sin(ang), s1 = Math.sin(u * ang) / Math.sin(ang); pts.push(a.clone().multiplyScalar(ang > 1e-6 ? s0 : 1 - u).add(b.clone().multiplyScalar(ang > 1e-6 ? s1 : u)).normalize().multiplyScalar(R * 1.012)); }
+      }
+      const ult = v.pontos[v.pontos.length - 1]; pts.push(sp(ult[0], ult[1], R * 1.012));
+      const curva = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.2), cor = new THREE.Color(v.cor);
+      const geo = new THREE.TubeGeometry(curva, Math.min(1200, pts.length * 3), 0.035, 6, false);
+      g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: 0.45 })));
+      const navio = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: cor, emissiveIntensity: 0.5 })); g.add(navio);
+      this.rotas.push({ v, curva, geo, navio, idx: geo.index.count });
+      for (const [la, lo, nome] of v.pontos) if (nome) {
+        const pos = sp(la, lo, R * 1.015), m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: cor })); m.position.copy(pos); g.add(m);
+        cena.rotulo(esc(nome), 'lugar', sp(la, lo, R * 1.07), () => this.foco === v.id && pos.clone().normalize().dot(cena.camera.position.clone().normalize()) > 0.25);
+      }
+      if (v.id === this.foco) for (const [la, lo] of v.pontos) centro.add(sp(la, lo, 1));
+    }
+    this.globo = true; this.aplicarT();
+    const dir = centro.lengthSq() > 1e-6 ? centro.normalize() : new THREE.Vector3(0.3, 0.4, 1).normalize();
+    cena.enquadrar(R * 1.15, [dir.x, dir.y + 0.15, dir.z], [0, 0, 0]);
+    cena.controls.minDistance = R * 1.3; cena.controls.maxDistance = R * 6;
+  }
+  montarPlano() {
+    this.globo = false;
     const cena = this.app.cena; cena.limpar();
     const g = new THREE.Group(); cena.raiz.add(g);
     this.tex = this.tex || texturaMapa();
@@ -162,26 +200,28 @@ export class Navegacoes {
     for (const r of this.rotas) {
       r.geo.setDrawRange(0, Math.max(0, Math.floor(r.idx * this.t / 6) * 6));
       const p = r.curva.getPointAt(Math.min(0.999, Math.max(0.001, this.t))), q = r.curva.getPointAt(Math.min(1, this.t + 0.002));
-      r.navio.position.copy(p).setY(0.3); r.navio.position.x = ((r.navio.position.x + MW / 2) % MW + MW) % MW - MW / 2;
+      if (this.globo) { r.navio.position.copy(p).setLength(this.R * 1.03); }
+      else { r.navio.position.copy(p).setY(0.3); r.navio.position.x = ((r.navio.position.x + MW / 2) % MW + MW) % MW - MW / 2; }
       const dir = q.clone().sub(p); if (dir.lengthSq() > 1e-8) r.navio.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
     }
   }
   lateral() {
-    return `<section><h3>Viagens</h3>${C.VIAGENS.map(v => `<label class="chave"><span><i class="cor" style="background:${v.cor}"></i>${v.nome}</span><input type="checkbox" data-v="${v.id}" ${this.ativas.has(v.id) ? 'checked' : ''}></label>`).join('')}</section>
+    return `<section><h3>Visualização</h3>${seg('sVista', [['globo', 'Globo'], ['plano', 'Mapa plano']], this.vista)}</section><section><h3>Viagens</h3>${C.VIAGENS.map(v => `<label class="chave"><span><i class="cor" style="background:${v.cor}"></i>${v.nome}</span><input type="checkbox" data-v="${v.id}" ${this.ativas.has(v.id) ? 'checked' : ''}></label>`).join('')}</section>
       <section><h3>Andamento da viagem</h3>${faixa('rV', 'Percurso', 0, 1, 0.005, this.t, v => Math.round(v * 100) + '%')}<button class="btn pri bloco" id="bAnim">Navegar</button>
       <p class="aviso-escala">Trajetos aproximados, reconstruídos a partir dos principais pontos de parada registrados.</p></section>`;
   }
   ligar(el) {
     el.querySelectorAll('[data-v]').forEach(i => i.onchange = () => { i.checked ? this.ativas.add(i.dataset.v) : this.ativas.delete(i.dataset.v); if (i.checked) this.foco = i.dataset.v; this.montar(); this.app.atualizarPainel(); });
+    ligarSeg('sVista', v => { this.vista = v; this.montar(); this.app.atualizarPainel(); }, el);
     ligarFaixa('rV', v => { this.t = v; this.aplicarT(); }, v => Math.round(v * 100) + '%');
     document.getElementById('bAnim').onclick = () => { const t0 = performance.now(); const f = () => { this.t = Math.min(1, (performance.now() - t0) / 9000); this.aplicarT(); const r = document.getElementById('rV'); if (r) { r.value = this.t; document.getElementById('v-rV').textContent = Math.round(this.t * 100) + '%'; } if (this.t < 1) requestAnimationFrame(f); }; f(); };
   }
   painel() {
     const at = C.VIAGENS.filter(v => this.ativas.has(v.id));
-    return `${at.map(v => `<div class="cartao ${v.id === this.foco ? 'destaque' : ''}"><h3 style="color:${v.cor}">${v.nome}</h3><p>${v.d}</p><p class="mini">Paradas: ${v.pontos.filter(p => p[2]).map(p => p[2]).join(' → ')}</p><button class="btn" data-f="${v.id}">Mostrar nomes no mapa</button></div>`).join('') || '<div class="cartao"><p>Ative uma viagem na lateral.</p></div>'}
+    return `${at.map(v => `<div class="cartao ${v.id === this.foco ? 'destaque' : ''}"><h3 style="color:${v.cor}">${v.nome}</h3><p>${v.d}</p><p class="mini">Paradas: ${v.pontos.filter(p => p[2]).map(p => p[2]).join(' → ')}</p><button class="btn" data-f="${v.id}">${this.vista === 'globo' ? 'Mostrar no globo' : 'Mostrar nomes no mapa'}</button></div>`).join('') || '<div class="cartao"><p>Ative uma viagem na lateral.</p></div>'}
       <div class="cartao"><h3>Por que navegar?</h3><p class="mini">Nos séculos XV e XVI, portugueses e espanhóis buscavam rotas marítimas para o comércio de especiarias, ouro e outros produtos do Oriente, sem depender das rotas terrestres controladas por outros povos. As viagens conectaram Europa, África, Ásia e América — com trocas, mas também com conquista, colonização e escravização.</p></div>`;
   }
-  ligarPainel(el) { el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { this.foco = b.dataset.f; this.app.atualizarPainel(); }); }
+  ligarPainel(el) { el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { this.foco = b.dataset.f; if (this.vista === 'globo') this.montar(); this.app.atualizarPainel(); }); }
   relogio() { return 'Grandes navegações · séculos XV e XVI'; }
 }
 
