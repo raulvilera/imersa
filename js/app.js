@@ -629,14 +629,14 @@ let ADM = 'painel';
 function admin(aba){
  if (aba) ADM = aba;
  if (!admLiberado()) return admEntrar();
- const ABAS = [['painel', 'Painel', 'prog'], ['sims', 'Simuladores', 'sims'], ['verificar', 'Verificar simuladores', 'recarga'], ['pag', 'Pagamentos', 'planos'], ['ocorr', 'Ocorrências', 'alerta'], ['precos', 'Planos e preços', 'prog'], ['usuarios', 'Usuários', 'turmas'], ['config', 'Configurações', 'adm']];
+ const ABAS = [['painel', 'Painel', 'prog'], ['sims', 'Simuladores', 'sims'], ['verificar', 'Verificar simuladores', 'recarga'], ['divulgacao', 'Divulgação', 'planos'], ['pag', 'Pagamentos', 'planos'], ['ocorr', 'Ocorrências', 'alerta'], ['precos', 'Planos e preços', 'prog'], ['usuarios', 'Usuários', 'turmas'], ['config', 'Configurações', 'adm']];
  const nO = ocorr().length;
  app.innerHTML = '<section class="wrap band"><div class="row" style="justify-content:space-between;margin-bottom:18px"><div><span class="tag ia">Administrador</span><h1 style="margin:6px 0 0">Área administrativa</h1></div><div class="row">' + (S.user ? '<button class="btn" id="avolta">Ir para a plataforma</button>' : '<button class="btn" id="avolta">Entrar na plataforma</button>') + '<button class="btn" id="asai">Sair da administração</button></div></div>' +
   '<div class="adm"><nav class="lado" aria-label="Administração">' + ABAS.map(([k, n, i]) => '<button data-a="' + k + '" aria-current="' + (ADM === k) + '">' + ico(i) + n + (k === 'ocorr' && nO ? ' <span class="tag" style="margin-left:auto">' + nO + '</span>' : '') + '</button>').join('') + '</nav><div id="acorpo"></div></div></section>';
  $$('.lado button', app).forEach(b => b.onclick = () => admin(b.dataset.a));
  $('#avolta').onclick = () => { history.replaceState(null, '', location.pathname); ir(TOKEN && S.user ? 'explorar' : 'entrar'); };
  $('#asai').onclick = () => { try { sessionStorage.removeItem(KS); } catch (e) {} ADMDADOS = null; history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
- ({pag: admPag, painel: admPainel, sims: admSims, verificar: admVerificar, ocorr: admOcorr, precos: admPrecos, usuarios: admUsuarios, config: admConfig})[ADM]($('#acorpo'));
+ ({pag: admPag, painel: admPainel, sims: admSims, verificar: admVerificar, divulgacao: admDivulg, ocorr: admOcorr, precos: admPrecos, usuarios: admUsuarios, config: admConfig})[ADM]($('#acorpo'));
 }
 const KS = 'imersa.adm.ok';
 const admLiberado = () => { try { return !!(TOKEN && S.user && S.user.admin && sessionStorage.getItem(KS) === S.user.id); } catch (e) { return false; } };
