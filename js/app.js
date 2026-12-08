@@ -631,7 +631,7 @@ let ADM = 'painel';
 function admin(aba){
  if (aba) ADM = aba;
  if (!admLiberado()) return admEntrar();
- const ABAS = [['painel', 'Painel', 'prog'], ['sims', 'Simuladores', 'sims'], ['verificar', 'Verificar simuladores', 'recarga'], ['divulgacao', 'Divulgação', 'planos'], ['pag', 'Pagamentos', 'planos'], ['ocorr', 'Ocorrências', 'alerta'], ['precos', 'Planos e preços', 'prog'], ['usuarios', 'Usuários', 'turmas'], ['config', 'Configurações', 'adm']];
+ const ABAS = [['painel', 'Painel', 'prog'], ['divulgacao', 'Divulgação', 'planos'], ['sims', 'Simuladores', 'sims'], ['verificar', 'Verificar simuladores', 'recarga'], ['pag', 'Pagamentos', 'planos'], ['ocorr', 'Ocorrências', 'alerta'], ['precos', 'Planos e preços', 'prog'], ['usuarios', 'Usuários', 'turmas'], ['config', 'Configurações', 'adm']];
  const nO = ocorr().length;
  app.innerHTML = '<section class="wrap band"><div class="row" style="justify-content:space-between;margin-bottom:18px"><div><span class="tag ia">Administrador</span><h1 style="margin:6px 0 0">Área administrativa</h1></div><div class="row">' + (S.user ? '<button class="btn" id="avolta">Ir para a plataforma</button>' : '<button class="btn" id="avolta">Entrar na plataforma</button>') + '<button class="btn" id="asai">Sair da administração</button></div></div>' +
   '<div class="adm"><nav class="lado" aria-label="Administração">' + ABAS.map(([k, n, i]) => '<button data-a="' + k + '" aria-current="' + (ADM === k) + '">' + ico(i) + n + (k === 'ocorr' && nO ? ' <span class="tag" style="margin-left:auto">' + nO + '</span>' : '') + '</button>').join('') + '</nav><div id="acorpo"></div></div></section>';
