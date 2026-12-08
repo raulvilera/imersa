@@ -17,13 +17,21 @@ export function boneco({ pele = 0xe9b48f, roupa = 0x2f6fbf, short = 0x1d2a3a, mu
   const raiz = new THREE.Group(), pelve = new THREE.Group(); raiz.add(pelve); pelve.position.y = QUADRIL_Y + 0.03;
   const quadril = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 14), mShort); quadril.scale.set(1.15, 0.75, 0.8); pelve.add(quadril);
   const tronco = new THREE.Group(); pelve.add(tronco); tronco.position.y = 0.05;
-  const peito = cap(0.15, 0.3, musculos ? mPele : mRoupa); peito.scale.set(1.15, 1, 0.72); peito.position.y = 0.26; tronco.add(peito);
+  // tronco com silhueta humana: quadril, cintura, peito e ombros (perfil girado e achatado na frente/costas)
+  const perfil = [[0.11, -0.02], [0.135, 0.02], [0.118, 0.1], [0.104, 0.17], [0.118, 0.27], [0.142, 0.35], [0.138, 0.42], [0.11, 0.47], [0.06, 0.5], [0.001, 0.51]].map(([r, y]) => new THREE.Vector2(r, y));
+  const peito = new THREE.Mesh(new THREE.LatheGeometry(perfil, 28), musculos ? mPele : mRoupa); peito.scale.set(1.2, 1, 0.78); tronco.add(peito);
   const pescoco = cap(0.045, 0.06, mPele); pescoco.position.y = 0.53; tronco.add(pescoco);
   const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.105, 24, 18), mPele); cabeca.scale.set(0.9, 1.08, 0.95); cabeca.position.y = 0.66; tronco.add(cabeca);
+  const mCabelo = new THREE.MeshStandardMaterial({ color: 0x2a1d14, roughness: 0.9 }), mOlho = new THREE.MeshStandardMaterial({ color: 0x1b1410, roughness: 0.4 });
+  const cabelo = new THREE.Mesh(new THREE.SphereGeometry(0.114, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.46), mCabelo); cabelo.scale.set(0.92, 1.1, 0.97); cabelo.position.y = 0.672; tronco.add(cabelo);
+  const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), mPele); nariz.scale.set(0.8, 1.1, 1.4); nariz.position.set(0, 0.652, 0.1); tronco.add(nariz);
+  for (const x of [-0.037, 0.037]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 8), mOlho); o.position.set(x, 0.678, 0.088); tronco.add(o); }
+  for (const x of [-0.098, 0.098]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), mPele); o.scale.set(0.5, 1, 0.8); o.position.set(x, 0.655, 0); tronco.add(o); }
   const j = { raiz, pelve, tronco };
   for (const [k, s] of [['E', 1], ['D', -1]]) {
     const ombro = new THREE.Group(); ombro.position.set(0.2 * s, 0.45, 0); tronco.add(ombro);
-    const ub = cap(0.045, BRACO - 0.07, mPele); ub.position.y = -BRACO / 2; ombro.add(ub);
+    const ub = cap(0.05, BRACO - 0.07, mPele); ub.position.y = -BRACO / 2; ombro.add(ub);
+    const manga = cap(0.058, 0.09, musculos ? mPele : mRoupa); manga.position.y = -0.05; ombro.add(manga);
     const cot = new THREE.Group(); cot.position.y = -BRACO; ombro.add(cot);
     const ab = cap(0.038, ANTEB - 0.06, mPele); ab.position.y = -ANTEB / 2; cot.add(ab);
     const mao = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), mPele); mao.scale.set(0.8, 1.2, 0.6); mao.position.y = -ANTEB - 0.04; cot.add(mao);
@@ -31,6 +39,7 @@ export function boneco({ pele = 0xe9b48f, roupa = 0x2f6fbf, short = 0x1d2a3a, mu
     const cx = cap(0.068, COXA - 0.1, mShort); cx.position.y = -COXA / 2; qd.add(cx);
     const jo = new THREE.Group(); jo.position.y = -COXA; qd.add(jo);
     const pn = cap(0.05, PERNA - 0.08, mPele); pn.position.y = -PERNA / 2; jo.add(pn);
+    const pant = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 10), mPele); pant.scale.set(0.95, 1.7, 1); pant.position.set(0, -0.13, -0.012); jo.add(pant);
     const pe = new THREE.Group(); pe.position.y = -PERNA; jo.add(pe);
     const sap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.24), new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.6 })); sap.position.set(0, -0.02, 0.06); pe.add(sap);
     Object.assign(j, { ['ombro' + k]: ombro, ['cotovelo' + k]: cot, ['quadril' + k]: qd, ['joelho' + k]: jo, ['pe' + k]: pe });
