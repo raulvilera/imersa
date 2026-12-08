@@ -122,7 +122,9 @@ const ico = k => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + IC
 
 const SEG = [{id:'ini', nome:'Anos iniciais', anos:[1,2,3,4,5]}, {id:'fin', nome:'Anos finais', anos:[6,7,8,9]}, {id:'em', nome:'Ensino Médio', anos:[10,11,12]}];
 const segDe = a => SEG.find(s => s.anos.includes(a)) || SEG[2];
-const temSim = sim => liberaPago(sim) || S.ass.completo || S.ass.prof || S.ass.temas.includes(sim.id) || sim.disc.some(d => S.ass.discs.includes(d));
+/* Administrador (desenvolvedor) tem acesso a todos os simuladores, sem assinatura */
+const ehAdm = () => !!(S.user && S.user.admin);
+const temSim = sim => ehAdm() || liberaPago(sim) || S.ass.completo || S.ass.prof || S.ass.temas.includes(sim.id) || sim.disc.some(d => S.ass.discs.includes(d));
 const ehProf = () => S.user && S.user.perfil === 'prof';
 const idade = () => S.user && S.user.nasc ? new Date().getFullYear() - S.user.nasc : 99;
 const guiado = () => !ehProf() && (idade() < 12 || (S.user.ano || 9) <= 5);
