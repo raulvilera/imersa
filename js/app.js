@@ -122,11 +122,17 @@ const ico = k => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + IC
 
 const SEG = [{id:'ini', nome:'Anos iniciais', anos:[1,2,3,4,5]}, {id:'fin', nome:'Anos finais', anos:[6,7,8,9]}, {id:'em', nome:'Ensino Médio', anos:[10,11,12]}];
 const segDe = a => SEG.find(s => s.anos.includes(a)) || SEG[2];
-const temSim = sim => liberaPago(sim) || S.ass.completo || S.ass.prof || S.ass.temas.includes(sim.id) || sim.disc.some(d => S.ass.discs.includes(d));
-const ehProf = () => S.user && S.user.perfil === 'prof';
+const ehAdm = () => !!(S.user && S.user.admin);
+const temSim = sim => ehAdm() || liberaPago(sim) || S.ass.completo || S.ass.prof || S.ass.temas.includes(sim.id) || sim.disc.some(d => S.ass.discs.includes(d));
+/* Administrador: pode ver a plataforma como professor ou estudante (só na tela; não altera a conta) */
+const KV = 'imersa.vercomo', KVA = 'imersa.vercomo.ano';
+const vercomo = () => { try { const v = sessionStorage.getItem(KV); return ehAdm() && (v === 'prof' || v === 'aluno') ? v : ''; } catch (e) { return ''; } };
+const perfilEf = () => vercomo() || S.user.perfil;
+const anoEf = () => vercomo() === 'aluno' ? (+sessionStorage.getItem(KVA) || 9) : (vercomo() === 'prof' ? null : S.user.ano);
+const ehProf = () => S.user && perfilEf() === 'prof';
 const idade = () => S.user && S.user.nasc ? new Date().getFullYear() - S.user.nasc : 99;
-const guiado = () => !ehProf() && (idade() < 12 || (S.user.ano || 9) <= 5);
-const anoIA = () => ehProf() ? 'prof' : S.user.ano;
+const guiado = () => !ehProf() && ((vercomo() ? 99 : idade()) < 12 || (anoEf() || 9) <= 5);
+const anoIA = () => ehProf() ? 'prof' : anoEf();
 
 let VIVO = null; const fechaViewer = () => { document.body.classList.remove('jogando'); };
 
@@ -141,6 +147,10 @@ function itensConta(){
  const L = [['dados', 'Meus dados e privacidade', 'dados']];
  if (ehProf()) L.push(['planos', 'Planos e assinaturas', 'planos']);
  if (S.user.admin || ehProf()) L.push(['admin', 'Área administrativa', 'adm']);
+ if (ehAdm()) { const v = vercomo();
+  if (v !== 'prof') L.push(['vercomo:prof', 'Ver como Professor', 'turmas']);
+  if (v !== 'aluno') L.push(['vercomo:aluno', 'Ver como Estudante', 'prog']);
+  if (v) L.push(['vercomo:', 'Voltar à minha visão', 'recarga']); }
  L.push(['sair', 'Sair', 'sair']); return L;
 }
 function sair(){ apiC('sair').catch(() => {}); guardaToken(''); PAG.itens = []; salvaPag(); try { sessionStorage.removeItem('imersa.adm.ok'); } catch (e) {} S = novo(); salva(); FILTRO = null; ir('entrar'); }
@@ -154,16 +164,18 @@ function topo(){
   who.innerHTML = lp ? '<button class="btn" id="tentrar">' + icoDigital + 'Entrar</button>' : '';
   if (lp) $('#tentrar').onclick = () => { const b = $('#bentrar'); if (b) { scrollTo({top: 0, behavior: 'smooth'}); b.click(); } };
   return; }
- const p = S.user.perfil, atual = VIEW === 'player' ? 'explorar' : VIEW;
+ const p = perfilEf(), atual = VIEW === 'player' ? 'explorar' : VIEW;
  nav.innerHTML = NAV[p].map(([k, n]) => '<button data-v="' + k + '" aria-current="' + (atual === k) + '">' + n + '</button>').join('');
  const contaAtiva = ['conta', 'dados', 'admin'].includes(atual) || (atual === 'planos' && p === 'prof');
  tb.hidden = false;
  tb.innerHTML = TABS[p].map(([k, n, i]) => '<button data-v="' + k + '" aria-current="' + (k === 'conta' ? contaAtiva : atual === k) + '">' + ico(i) + '<span>' + n + '</span></button>').join('');
- who.innerHTML = '<button class="eu" id="eu" aria-haspopup="true" aria-expanded="false" aria-label="Minha conta"><span class="av">' + esc((S.user.nome.trim()[0] || '?').toUpperCase()) + '</span><span class="nm">' + esc(S.user.nome) + '</span><span class="pf">' + (ehProf() ? 'Professor' : rotAno(S.user.ano)) + '</span></button>' +
+ who.innerHTML = '<button class="eu" id="eu" aria-haspopup="true" aria-expanded="false" aria-label="Minha conta"><span class="av">' + esc((S.user.nome.trim()[0] || '?').toUpperCase()) + '</span><span class="nm">' + esc(S.user.nome) + '</span><span class="pf">' + (vercomo() ? 'Vendo como ' : '') + (ehProf() ? 'Professor' : rotAno(anoEf())) + '</span></button>' +
   '<div class="menu" id="menu" hidden role="menu">' + itensConta().map(([k, n, i]) => '<button role="menuitem" data-v="' + k + '">' + ico(i) + n + '</button>').join('') + '</div>';
  const eu = $('#eu'), menu = $('#menu');
  eu.onclick = e => { e.stopPropagation(); if (matchMedia('(max-width:800px)').matches) return ir('conta'); menu.hidden = !menu.hidden; eu.setAttribute('aria-expanded', !menu.hidden); };
- $$('button', menu).forEach(b => b.onclick = () => { menu.hidden = true; b.dataset.v === 'sair' ? sair() : ir(b.dataset.v); });
+ $$('button', menu).forEach(b => b.onclick = () => { menu.hidden = true; const v = b.dataset.v;
+  if (v.startsWith('vercomo:')) { try { v === 'vercomo:' ? sessionStorage.removeItem(KV) : sessionStorage.setItem(KV, v.slice(8)); } catch (e) {} FILTRO = null; topo(); return ir('explorar'); }
+  v === 'sair' ? sair() : ir(v); });
  $$('button', nav).forEach(b => b.onclick = () => ir(b.dataset.v));
  $$('button', tb).forEach(b => b.onclick = () => ir(b.dataset.v));
 }
@@ -268,7 +280,7 @@ function entrar(){
 let FILTRO = null;
 const cartaoSim = m => '<button class="simc" data-sim="' + m.id + '" style="--c:' + m.cor + '"><img src="capas/' + m.id + '.jpg" alt="" loading="lazy"><span class="corpo"><span class="d">' + m.disc.map(d => DM[d].nome).join(' · ') + ' · ' + rotAno(m.anos[0]) + ' ao ' + rotAno(m.anos[m.anos.length - 1]) + '</span><b>' + esc(m.nome) + '</b><span class="small muted">' + esc(m.resumo) + '</span><span class="rod">' + (temSim(m) ? '<span class="tag ext">Assinado</span>' : '<span class="lock">Assinar</span>') + '</span></span></button>';
 function explorar(){
- if (!FILTRO) { const a = ehProf() ? 8 : S.user.ano; FILTRO = {seg: segDe(a).id, ano: a, d: 'todas', busca: ''}; }
+ if (!FILTRO) { const a = ehProf() ? 8 : anoEf(); FILTRO = {seg: segDe(a).id, ano: a, d: 'todas', busca: ''}; }
  const seg = SEG.find(s => s.id === FILTRO.seg), meus = SIMS.filter(visivel).filter(m => m.anos.some(a => seg.anos.includes(a)));
  const rec = Object.keys(S.prog).filter(id => SM[id] && visivel(SM[id])).sort((x, y) => (S.prog[y].ts || 0) - (S.prog[x].ts || 0)).slice(0, 8);
  app.innerHTML = `<section class="wrap band"><h1>${rec.length ? 'Olá, ' + esc(S.user.nome) : 'Simuladores'}</h1>
