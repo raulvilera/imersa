@@ -638,7 +638,7 @@ function admin(aba){
  $$('.lado button', app).forEach(b => b.onclick = () => admin(b.dataset.a));
  $('#avolta').onclick = () => { history.replaceState(null, '', location.pathname); ir(TOKEN && S.user ? 'explorar' : 'entrar'); };
  $('#asai').onclick = () => { try { sessionStorage.removeItem(KS); } catch (e) {} ADMDADOS = null; history.replaceState(null, '', location.pathname); ir(S.user ? 'explorar' : 'entrar'); };
- ({pag: admPag, painel: admPainel, sims: admSims, verificar: admVerificar, divulgacao: el => typeof admDivulg === 'function' ? admDivulg(el) : el.innerHTML = '<div class="card"><h3>Divulgação</h3><p class="muted small">Esta página ainda não carregou. Atualize a página com Ctrl+F5 (no celular, feche e abra o navegador).</p></div>', ocorr: admOcorr, precos: admPrecos, usuarios: admUsuarios, config: admConfig})[ADM]($('#acorpo'));
+ ({pag: admPag, painel: admPainel, sims: admSims, verificar: admVerificar, divulgacao: el => typeof admDivulg === 'function' ? admDivulg(el, {esc, $, $$, reais, SIMS, visivel, CFG, SITE}) : el.innerHTML = '<div class="card"><h3>Divulgação</h3><p class="muted small">Esta página ainda não carregou. Atualize a página com Ctrl+F5 (no celular, feche e abra o navegador).</p></div>', ocorr: admOcorr, precos: admPrecos, usuarios: admUsuarios, config: admConfig})[ADM]($('#acorpo'));
 }
 const KS = 'imersa.adm.ok';
 const admLiberado = () => { try { return !!(TOKEN && S.user && S.user.admin && sessionStorage.getItem(KS) === S.user.id); } catch (e) { return false; } };

@@ -6,6 +6,8 @@
    Nada é publicado sozinho: o administrador aprova e copia. */
 
 const KD = 'imersa.divulgacao';
+/* Dependências do app (o app.js as guarda no seu escopo): recebidas em admDivulg(el, ctx). */
+let DV = {};
 const REDES = [
  {id: 'instagram', nome: 'Instagram', max: 2200, formato: 'Reels vertical de 30 a 90 s, com legenda; carrossel de 5 a 7 slides para salvar.', tendencia: 'Reels de 90 s tiveram 23% mais alcance que os de 15 a 30 s, segundo o Hootsuite (2026).'},
  {id: 'tiktok', nome: 'TikTok', max: 2200, formato: 'Vídeo vertical de 30 a 60 s, tom direto, cortes rápidos.', tendencia: 'A duração média dos vídeos subiu de 34 s em 2024 para 52 s no 1º trimestre de 2026.'},
@@ -28,17 +30,17 @@ const FONTES = [['Hootsuite, Social Trends 2026', 'citado por braverytechnology.
 const dvPadrao = () => ({meta: METAS[0].id, rascunhos: [], metricas: {}, tendencias: TENDENCIAS0, ciclo: 0});
 const dvLer = () => { try { return Object.assign(dvPadrao(), JSON.parse(localStorage.getItem(KD)) || {}); } catch (e) { return dvPadrao(); } };
 const dvGravar = d => { try { localStorage.setItem(KD, JSON.stringify(d)); } catch (e) {} };
-const linkRastreado = (rede, meta) => SITE + '/?utm_source=' + rede + '&utm_medium=social&utm_campaign=' + meta;
+const linkRastreado = (rede, meta) => DV.SITE + '/?utm_source=' + rede + '&utm_medium=social&utm_campaign=' + meta;
 
 /* Agente de conteúdo: escolhe o gancho do ciclo e monta a mensagem-base. */
 function agenteConteudo(d, meta){
- const pub = SIMS.filter(visivel).map(m => m.nome);
+ const pub = DV.SIMS.filter(DV.visivel).map(m => m.nome);
  const lista = pub.length ? pub.slice(0, 3).join(', ') : 'simuladores 3D';
  const gancho = GANCHOS[meta.id][d.ciclo % GANCHOS[meta.id].length];
  const base = {
   testes: 'Teste gratuitamente simuladores 3D alinhados à BNCC: ' + lista + '.',
   professores: 'Os simuladores da Imersa levam o 3D para a sala de aula: ' + lista + '.',
-  assinaturas: 'Plano completo por ' + reais(CFG.precos.completo) + ' ao mês, com simuladores 3D alinhados à BNCC.'
+  assinaturas: 'Plano completo por ' + DV.reais(DV.CFG.precos.completo) + ' ao mês, com simuladores 3D alinhados à BNCC.'
  };
  return {gancho, texto: gancho + '\n\n' + base[meta.id]};
 }
@@ -77,7 +79,8 @@ function feedback(d){
  return 'Priorize ' + melhor.r.nome + ' (' + Math.round(melhor.taxa * 100) + '% dos cliques viram conversão). Revise o formato de ' + pior.r.nome + ' (' + Math.round(pior.taxa * 100) + '%).';
 }
 
-function admDivulg(el){
+function admDivulg(el, ctx){
+ DV = ctx || DV;
  const d = dvLer();
  const meta = METAS.find(m => m.id === d.meta) || METAS[0];
  const porRede = id => d.rascunhos.filter(r => r.rede === id && r.meta === meta.id);
@@ -85,46 +88,46 @@ function admDivulg(el){
  el.innerHTML = '<div style="display:grid;gap:14px">' +
   etapa(1, 'Agente orquestrador',
    '<p class="muted small">Escolhe a meta, o público e as redes. Cada plano gera um rascunho por rede.</p>' +
-   '<div class="row" style="margin-top:10px"><select id="dvm" aria-label="Meta da campanha" style="min-height:44px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:8px 12px;font-size:15px">' + METAS.map(m => '<option value="' + m.id + '"' + (m.id === meta.id ? ' selected' : '') + '>' + esc(m.nome) + '</option>').join('') + '</select>' +
+   '<div class="row" style="margin-top:10px"><select id="dvm" aria-label="Meta da campanha" style="min-height:44px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:8px 12px;font-size:15px">' + METAS.map(m => '<option value="' + m.id + '"' + (m.id === meta.id ? ' selected' : '') + '>' + DV.esc(m.nome) + '</option>').join('') + '</select>' +
    '<button class="btn pri" id="dvg">Gerar plano de hoje</button></div>' +
-   '<p class="small" style="margin-top:8px"><b>Público:</b> ' + esc(meta.publico) + '. <b>Tom:</b> ' + esc(meta.tom) + '.</p><p class="note" id="dvn"></p>') +
+   '<p class="small" style="margin-top:8px"><b>Público:</b> ' + DV.esc(meta.publico) + '. <b>Tom:</b> ' + DV.esc(meta.tom) + '.</p><p class="note" id="dvn"></p>') +
   etapa(2, 'Agente de conteúdo',
    '<p class="muted small">Gancho deste ciclo, escolhido entre as opções da meta. Troque o ciclo para ver outro gancho.</p>' +
-   '<p style="margin-top:8px">' + esc(GANCHOS[meta.id][d.ciclo % GANCHOS[meta.id].length]) + '</p>' +
+   '<p style="margin-top:8px">' + DV.esc(GANCHOS[meta.id][d.ciclo % GANCHOS[meta.id].length]) + '</p>' +
    '<div class="row" style="margin-top:8px"><button class="btn" id="dvc">Próximo gancho</button></div>') +
   etapa(3, 'Subagentes por rede',
    '<p class="muted small">Cada rede recebe o formato indicado pelas tendências e um link rastreado (utm_source), para medir de onde vêm os cadastros.</p>' +
    '<div style="display:grid;gap:12px;margin-top:10px">' + REDES.map(rede => {
     const itens = porRede(rede.id);
-    return '<div class="card" style="background:var(--sf2)"><h3>' + esc(rede.nome) + '</h3><p class="small"><b>Formato:</b> ' + esc(rede.formato) + '</p><p class="small muted"><b>Tendência:</b> ' + esc(rede.tendencia) + '</p>' +
-     (itens.length ? itens.map(r => '<div style="margin-top:10px"><textarea data-t="' + r.id + '" rows="6" aria-label="Rascunho para ' + esc(rede.nome) + '" style="width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px;font-size:15px;font-family:inherit">' + esc(r.texto) + '</textarea>' +
+    return '<div class="card" style="background:var(--sf2)"><h3>' + DV.esc(rede.nome) + '</h3><p class="small"><b>Formato:</b> ' + DV.esc(rede.formato) + '</p><p class="small muted"><b>Tendência:</b> ' + DV.esc(rede.tendencia) + '</p>' +
+     (itens.length ? itens.map(r => '<div style="margin-top:10px"><textarea data-t="' + r.id + '" rows="6" aria-label="Rascunho para ' + DV.esc(rede.nome) + '" style="width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px;font-size:15px;font-family:inherit">' + DV.esc(r.texto) + '</textarea>' +
        '<div class="row" style="margin-top:8px"><span class="tag">' + (r.estado === 'aprovado' ? 'Aprovado' : 'Rascunho') + '</span><button class="btn" data-cp="' + r.id + '">Copiar</button><button class="btn" data-ap="' + r.id + '">' + (r.estado === 'aprovado' ? 'Desaprovar' : 'Aprovar') + '</button></div></div>').join('')
       : '<p class="muted small" style="margin-top:8px">Sem rascunho para esta meta. Gere o plano de hoje.</p>') + '</div>';
    }).join('') + '</div>') +
   etapa(4, 'Métricas e feedback',
    '<p class="muted small">Anote os números de cada rede. O feedback indica onde concentrar o esforço.</p>' +
    '<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Rede</th><th>Alcance</th><th>Cliques</th><th>Conversões</th></tr></thead><tbody>' +
-   REDES.map(rede => { const m = d.metricas[rede.id] || {}; return '<tr><td><b>' + esc(rede.nome) + '</b></td>' + ['alcance', 'cliques', 'conversoes'].map(k => '<td><input type="number" min="0" inputmode="numeric" data-m="' + rede.id + '" data-k="' + k + '" value="' + esc(m[k] || '') + '" aria-label="' + k + ' ' + esc(rede.nome) + '" style="width:100px;min-height:40px;border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:6px 8px"></td>').join('') + '</tr>'; }).join('') +
-   '</tbody></table></div><p class="small" id="dvf" style="margin-top:10px"><b>Feedback:</b> ' + esc(feedback(d)) + '</p>') +
+   REDES.map(rede => { const m = d.metricas[rede.id] || {}; return '<tr><td><b>' + DV.esc(rede.nome) + '</b></td>' + ['alcance', 'cliques', 'conversoes'].map(k => '<td><input type="number" min="0" inputmode="numeric" data-m="' + rede.id + '" data-k="' + k + '" value="' + DV.esc(m[k] || '') + '" aria-label="' + k + ' ' + DV.esc(rede.nome) + '" style="width:100px;min-height:40px;border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:6px 8px"></td>').join('') + '</tr>'; }).join('') +
+   '</tbody></table></div><p class="small" id="dvf" style="margin-top:10px"><b>Feedback:</b> ' + DV.esc(feedback(d)) + '</p>') +
   '<div class="card"><h3>Tendências em uso</h3><p class="muted small">Os agentes usam esta lista ao escolher formato e gancho. Atualize quando observar algo novo nas suas redes.</p>' +
-   '<textarea id="dvt" rows="5" aria-label="Tendências" style="width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px;font-size:15px;font-family:inherit">' + esc(d.tendencias) + '</textarea>' +
-   '<p class="small muted" style="margin-top:8px">Fontes: ' + FONTES.map(f => esc(f[0]) + ' (' + esc(f[1]) + ')').join('; ') + '.</p></div>' +
+   '<textarea id="dvt" rows="5" aria-label="Tendências" style="width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px;font-size:15px;font-family:inherit">' + DV.esc(d.tendencias) + '</textarea>' +
+   '<p class="small muted" style="margin-top:8px">Fontes: ' + FONTES.map(f => DV.esc(f[0]) + ' (' + DV.esc(f[1]) + ')').join('; ') + '.</p></div>' +
   '<div class="row"><button class="btn" id="dvl">Limpar rascunhos não aprovados</button></div>' +
   '</div>';
 
- $('#dvm').onchange = e => { d.meta = e.target.value; dvGravar(d); admDivulg(el); };
- $('#dvg').onclick = () => {
-  d.meta = $('#dvm').value;
+ DV.$('#dvm').onchange = e => { d.meta = e.target.value; dvGravar(d); admDivulg(el); };
+ DV.$('#dvg').onclick = () => {
+  d.meta = DV.$('#dvm').value;
   const novos = agenteOrquestrador(d, METAS.find(m => m.id === d.meta) || METAS[0]);
   d.rascunhos = d.rascunhos.filter(r => r.estado === 'aprovado' || r.meta !== d.meta).concat(novos);
   dvGravar(d); admDivulg(el);
-  $('#dvn').textContent = 'Plano gerado. Revise cada rascunho antes de copiar.';
+  DV.$('#dvn').textContent = 'Plano gerado. Revise cada rascunho antes de copiar.';
  };
- $('#dvc').onclick = () => { d.ciclo = (d.ciclo || 0) + 1; dvGravar(d); admDivulg(el); };
- $('#dvt').oninput = e => { d.tendencias = e.target.value; dvGravar(d); };
- $('#dvl').onclick = () => { if (!confirm('Apagar os rascunhos não aprovados?')) return; d.rascunhos = d.rascunhos.filter(r => r.estado === 'aprovado'); dvGravar(d); admDivulg(el); };
- $$('[data-t]', el).forEach(t => t.oninput = () => { const r = d.rascunhos.find(x => x.id === t.dataset.t); if (r) { r.texto = t.value; dvGravar(d); } });
- $$('[data-cp]', el).forEach(b => b.onclick = async () => { const r = d.rascunhos.find(x => x.id === b.dataset.cp); try { await navigator.clipboard.writeText(r.texto); $('#dvn').textContent = 'Texto copiado. Cole na rede.'; } catch (e) { $('#dvn').textContent = 'Não foi possível copiar neste navegador. Selecione o texto e copie.'; } });
- $$('[data-ap]', el).forEach(b => b.onclick = () => { const r = d.rascunhos.find(x => x.id === b.dataset.ap); r.estado = r.estado === 'aprovado' ? 'rascunho' : 'aprovado'; dvGravar(d); admDivulg(el); });
- $$('[data-m]', el).forEach(i => i.onchange = () => { const m = d.metricas[i.dataset.m] || (d.metricas[i.dataset.m] = {}); m[i.dataset.k] = i.value === '' ? '' : Math.max(0, +i.value); dvGravar(d); admDivulg(el); });
+ DV.$('#dvc').onclick = () => { d.ciclo = (d.ciclo || 0) + 1; dvGravar(d); admDivulg(el); };
+ DV.$('#dvt').oninput = e => { d.tendencias = e.target.value; dvGravar(d); };
+ DV.$('#dvl').onclick = () => { if (!confirm('Apagar os rascunhos não aprovados?')) return; d.rascunhos = d.rascunhos.filter(r => r.estado === 'aprovado'); dvGravar(d); admDivulg(el); };
+ DV.$$('[data-t]', el).forEach(t => t.oninput = () => { const r = d.rascunhos.find(x => x.id === t.dataset.t); if (r) { r.texto = t.value; dvGravar(d); } });
+ DV.$$('[data-cp]', el).forEach(b => b.onclick = async () => { const r = d.rascunhos.find(x => x.id === b.dataset.cp); try { await navigator.clipboard.writeText(r.texto); DV.$('#dvn').textContent = 'Texto copiado. Cole na rede.'; } catch (e) { DV.$('#dvn').textContent = 'Não foi possível copiar neste navegador. Selecione o texto e copie.'; } });
+ DV.$$('[data-ap]', el).forEach(b => b.onclick = () => { const r = d.rascunhos.find(x => x.id === b.dataset.ap); r.estado = r.estado === 'aprovado' ? 'rascunho' : 'aprovado'; dvGravar(d); admDivulg(el); });
+ DV.$$('[data-m]', el).forEach(i => i.onchange = () => { const m = d.metricas[i.dataset.m] || (d.metricas[i.dataset.m] = {}); m[i.dataset.k] = i.value === '' ? '' : Math.max(0, +i.value); dvGravar(d); admDivulg(el); });
 }
