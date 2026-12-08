@@ -1,90 +1,130 @@
-/* Divulgação: agente orquestrador + agente de conteúdo + subagentes por rede.
-   Roda no navegador do administrador. Nada é publicado sozinho: os textos ficam
-   como rascunho, o administrador revisa, aprova e copia para cada rede. */
+/* Divulgação: fluxo em 4 etapas, como no fluxograma.
+   1. Agente orquestrador: escolhe a meta, o público e as redes do dia.
+   2. Agente de conteúdo: monta a mensagem e o gancho a partir das tendências.
+   3. Subagentes por rede: adaptam o formato, o link de rastreamento e o texto.
+   4. Métricas e feedback: o resultado ajusta a próxima rodada.
+   Nada é publicado sozinho: o administrador aprova e copia. */
 
 const KD = 'imersa.divulgacao';
 const REDES = [
- {id: 'instagram', nome: 'Instagram', max: 2200, formato: 'Legenda curta com quebras de linha e hashtags no fim.'},
- {id: 'linkedin', nome: 'LinkedIn', max: 3000, formato: 'Texto profissional, com foco em professores e escolas.'},
- {id: 'facebook', nome: 'Facebook', max: 2000, formato: 'Post direto, com chamada para o teste gratuito.'},
- {id: 'tiktok', nome: 'TikTok', max: 2200, formato: 'Roteiro curto de vídeo: gancho, demonstração e chamada.'}
+ {id: 'instagram', nome: 'Instagram', max: 2200, formato: 'Reels vertical de 30 a 90 s, com legenda; carrossel de 5 a 7 slides para salvar.', tendencia: 'Reels de 90 s tiveram 23% mais alcance que os de 15 a 30 s, segundo o Hootsuite (2026).'},
+ {id: 'tiktok', nome: 'TikTok', max: 2200, formato: 'Vídeo vertical de 30 a 60 s, tom direto, cortes rápidos.', tendencia: 'A duração média dos vídeos subiu de 34 s em 2024 para 52 s no 1º trimestre de 2026.'},
+ {id: 'linkedin', nome: 'LinkedIn', max: 3000, formato: 'Post de texto com palavras-chave que os professores buscam; carrossel em PDF.', tendencia: 'O algoritmo do LinkedIn favorece posts com palavras-chave buscáveis.'},
+ {id: 'facebook', nome: 'Facebook', max: 2000, formato: 'Post com vídeo curto e link, para grupos de professores e responsáveis.', tendencia: 'Grupos são uma forma de alcançar públicos menores e mais engajados.'}
 ];
 const METAS = [
- {id: 'testes', nome: 'Gerar testes gratuitos', tom: 'convite direto, curiosidade'},
- {id: 'professores', nome: 'Alcançar professores', tom: 'prático, mostrando como usar em aula'},
- {id: 'assinaturas', nome: 'Aumentar assinaturas', tom: 'benefício claro e preço transparente'}
+ {id: 'testes', nome: 'Gerar testes gratuitos', tom: 'convite direto e curiosidade', publico: 'professores que ainda não conhecem a Imersa'},
+ {id: 'professores', nome: 'Alcançar professores', tom: 'prático, mostrando como usar em aula', publico: 'professores de ciências, matemática e educação física'},
+ {id: 'assinaturas', nome: 'Aumentar assinaturas', tom: 'benefício claro e preço transparente', publico: 'professores e estudantes que já testaram'}
 ];
+const GANCHOS = {
+ testes: ['Você já viu os quadrados dos catetos encherem o quadrado da hipotenusa, em 3D?', 'Uma aula de corpo humano que o aluno pode girar na mão.', 'Teste um simulador 3D grátis antes da próxima aula.'],
+ professores: ['Como explicar Pitágoras sem quadro: mostre em 3D.', 'Seu aluno entende melhor quando pode mexer no modelo.', 'Três simuladores para usar na aula desta semana.'],
+ assinaturas: ['Simuladores 3D alinhados à BNCC por um preço que cabe no seu orçamento.', 'Quanto custa uma aula sem recursos visuais? Veja o plano.', 'Comece pelo tema que você ensina agora.']
+};
+const TENDENCIAS0 = 'Vídeo curto com roteiro continua sendo o formato mais forte nas redes em 2026.\nCarrosséis têm mais salvamentos no Instagram e no LinkedIn.\nConteúdo educativo rápido (ensinar algo em 30 s) engaja bem.';
+const FONTES = [['Hootsuite, Social Trends 2026', 'citado por braverytechnology.com'], ['Sprout Social, 7 tendências 2026', 'sproutsocial.com'], ['Krumzi, 12 tendências 2026', 'krumzi.com']];
 
-const dvLer = () => { try { return JSON.parse(localStorage.getItem(KD)) || {rascunhos: [], metricas: {}, meta: METAS[0].id}; } catch (e) { return {rascunhos: [], metricas: {}, meta: METAS[0].id}; } };
+const dvPadrao = () => ({meta: METAS[0].id, rascunhos: [], metricas: {}, tendencias: TENDENCIAS0, ciclo: 0});
+const dvLer = () => { try { return Object.assign(dvPadrao(), JSON.parse(localStorage.getItem(KD)) || {}); } catch (e) { return dvPadrao(); } };
 const dvGravar = d => { try { localStorage.setItem(KD, JSON.stringify(d)); } catch (e) {} };
+const linkRastreado = (rede, meta) => SITE + '/?utm_source=' + rede + '&utm_medium=social&utm_campaign=' + meta;
 
-/* Agente de conteúdo: monta as mensagens-base a partir do catálogo real. */
-function agenteConteudo(meta){
- const pub = SIMS.filter(visivel);
- const destaque = pub.slice(0, 3).map(m => m.nome);
- const lista = destaque.length ? destaque.join(', ') : 'simuladores 3D';
- const preco = reais(CFG.precos.completo);
+/* Agente de conteúdo: escolhe o gancho do ciclo e monta a mensagem-base. */
+function agenteConteudo(d, meta){
+ const pub = SIMS.filter(visivel).map(m => m.nome);
+ const lista = pub.length ? pub.slice(0, 3).join(', ') : 'simuladores 3D';
+ const gancho = GANCHOS[meta.id][d.ciclo % GANCHOS[meta.id].length];
  const base = {
-  testes: 'Quer ver a ciência acontecer na sua frente? A Imersa tem simuladores 3D alinhados à BNCC: ' + lista + '. Teste gratuitamente em ' + SITE + '.',
-  professores: 'Professor, imagine explicar Pitágoras com blocos em 3D que se encaixam na frente da turma. Os simuladores da Imersa levam isso para a sala de aula. Conheça em ' + SITE + '.',
-  assinaturas: 'Simuladores 3D alinhados à BNCC por ' + preco + ' ao mês no plano completo. Experimente antes em ' + SITE + '.'
+  testes: 'Teste gratuitamente simuladores 3D alinhados à BNCC: ' + lista + '.',
+  professores: 'Os simuladores da Imersa levam o 3D para a sala de aula: ' + lista + '.',
+  assinaturas: 'Plano completo por ' + reais(CFG.precos.completo) + ' ao mês, com simuladores 3D alinhados à BNCC.'
  };
- const tema = METAS.find(m => m.id === meta) || METAS[0];
- return {tema, texto: base[tema.id] || base.testes};
+ return {gancho, texto: gancho + '\n\n' + base[meta.id]};
 }
 
-/* Agente orquestrador: decide tom e redes e pede o trabalho aos subagentes. */
-function agenteOrquestrador(meta){
- const conteudo = agenteConteudo(meta);
- const tema = conteudo.tema;
+/* Agente orquestrador: escolhe as redes e pede o texto aos subagentes. */
+function agenteOrquestrador(d, meta){
+ const conteudo = agenteConteudo(d, meta);
  return REDES.map(rede => ({
   id: 'r' + Date.now().toString(36) + rede.id,
   rede: rede.id,
-  texto: subagente(rede, conteudo.texto, tema),
+  meta: meta.id,
+  texto: subagente(rede, conteudo.texto, meta),
   estado: 'rascunho',
   criado: new Date().toISOString()
  }));
 }
 
-/* Subagente de rede: adapta o texto ao formato e ao limite da rede. */
-function subagente(rede, base, tema){
+/* Subagente de rede: adapta o texto ao formato, ao limite e ao link rastreado. */
+function subagente(rede, base, meta){
+ const link = linkRastreado(rede.id, meta.id);
  let t = base;
- if (rede.id === 'instagram') t = base + '\n\n#imersa #simuladores3d #bncc #educacao';
- if (rede.id === 'linkedin') t = 'Para professores que querem aulas mais visuais:\n\n' + base + '\n\n#educação #tecnologiaeducacional';
- if (rede.id === 'facebook') t = base + '\n\nTeste grátis: ' + SITE;
- if (rede.id === 'tiktok') t = '[Gancho, 3 s] Você já viu os quadrados dos catetos encherem o quadrado da hipotenusa, em 3D?\n[Demonstração, 15 s] Mostre o simulador de Pitágoras girando.\n[Chamada, 5 s] ' + base;
+ if (rede.id === 'instagram') t = base + '\n\n' + link + '\n#imersa #simuladores3d #bncc #educacao';
+ if (rede.id === 'tiktok') t = '[Gancho, 3 s] ' + base.split('\n')[0] + '\n[Demonstração, 20 s] Mostre o simulador em movimento.\n[Chamada, 5 s] ' + link;
+ if (rede.id === 'linkedin') t = 'Para professores que querem aulas mais visuais:\n\n' + base + '\n\n' + link + '\n#educação #tecnologiaeducacional #BNCC';
+ if (rede.id === 'facebook') t = base + '\n\nTeste grátis: ' + link;
  return t.slice(0, rede.max);
+}
+
+/* Feedback: o resultado de cada rede ajusta a sugestão da próxima rodada. */
+function feedback(d){
+ const linhas = REDES.map(r => { const m = d.metricas[r.id] || {}; const c = +m.cliques || 0, v = +m.conversoes || 0; return {r, c, v, taxa: c ? v / c : -1}; });
+ const com = linhas.filter(x => x.taxa >= 0);
+ if (!com.length) return 'Ainda sem dados. Anote alcance, cliques e conversões por 2 semanas para ver qual rede traz assinantes.';
+ const melhor = com.reduce((a, b) => (b.taxa > a.taxa ? b : a));
+ const pior = com.reduce((a, b) => (b.taxa < a.taxa ? b : a));
+ return 'Priorize ' + melhor.r.nome + ' (' + Math.round(melhor.taxa * 100) + '% dos cliques viram conversão). Revise o formato de ' + pior.r.nome + ' (' + Math.round(pior.taxa * 100) + '%).';
 }
 
 function admDivulg(el){
  const d = dvLer();
  const meta = METAS.find(m => m.id === d.meta) || METAS[0];
- const porRede = id => d.rascunhos.filter(r => r.rede === id);
- el.innerHTML = '<div class="card"><h3>Divulgação</h3>' +
-  '<p class="muted small">O agente orquestrador escolhe o tema e pede ao agente de conteúdo os textos base. Cada subagente adapta o texto à sua rede. Nada é publicado sozinho: revise, aprove e copie para a rede.</p>' +
-  '<div class="row" style="margin-top:12px"><select id="dvm" aria-label="Meta da campanha" style="min-height:44px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:8px 12px;font-size:15px">' + METAS.map(m => '<option value="' + m.id + '"' + (m.id === meta.id ? ' selected' : '') + '>' + esc(m.nome) + '</option>').join('') + '</select>' +
-  '<button class="btn pri" id="dvg">Gerar rascunhos</button><button class="btn" id="dvl">Limpar rascunhos</button></div><p class="note" id="dvn"></p></div>' +
-  '<div style="margin-top:16px;display:grid;gap:14px">' + REDES.map(rede => {
-   const itens = porRede(rede.id);
-   return '<div class="card"><h3>' + esc(rede.nome) + '</h3><p class="small muted">' + esc(rede.formato) + ' Limite: ' + rede.max + ' caracteres.</p>' +
-    (itens.length ? itens.map(r => '<div style="margin-top:10px"><textarea data-t="' + r.id + '" rows="6" aria-label="Rascunho para ' + esc(rede.nome) + '" style="width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px;font-size:15px;font-family:inherit">' + esc(r.texto) + '</textarea>' +
-      '<div class="row" style="margin-top:8px"><span class="tag">' + (r.estado === 'aprovado' ? 'Aprovado' : 'Rascunho') + '</span><button class="btn" data-cp="' + r.id + '">Copiar</button><button class="btn" data-ap="' + r.id + '">' + (r.estado === 'aprovado' ? 'Desaprovar' : 'Aprovar') + '</button></div></div>').join('')
-     : '<p class="muted small" style="margin-top:8px">Nenhum rascunho ainda. Gere os rascunhos acima.</p>') +
-    '</div>';
-  }).join('') + '</div>' +
-  '<div class="card" style="margin-top:16px"><h3>Resultados</h3><p class="muted small">Quando você ver os números em cada rede, anote aqui para o agente de métricas acompanhar.</p><div class="scroll"><table><thead><tr><th>Rede</th><th>Alcance</th><th>Cliques</th><th>Conversões</th></tr></thead><tbody>' +
-  REDES.map(rede => { const m = d.metricas[rede.id] || {}; return '<tr><td><b>' + esc(rede.nome) + '</b></td>' + ['alcance', 'cliques', 'conversoes'].map(k => '<td><input type="number" min="0" inputmode="numeric" data-m="' + rede.id + '" data-k="' + k + '" value="' + (m[k] || '') + '" aria-label="' + k + ' ' + esc(rede.nome) + '" style="width:100px;min-height:40px;border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:6px 8px"></td>').join('') + '</tr>'; }).join('') +
-  '</tbody></table></div></div>';
+ const porRede = id => d.rascunhos.filter(r => r.rede === id && r.meta === meta.id);
+ const etapa = (n, nome, corpo) => '<div class="card" style="position:relative"><span class="tag ia">Etapa ' + n + '</span><h3 style="margin-top:8px">' + nome + '</h3>' + corpo + '</div>';
+ el.innerHTML = '<div style="display:grid;gap:14px">' +
+  etapa(1, 'Agente orquestrador',
+   '<p class="muted small">Escolhe a meta, o público e as redes. Cada plano gera um rascunho por rede.</p>' +
+   '<div class="row" style="margin-top:10px"><select id="dvm" aria-label="Meta da campanha" style="min-height:44px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:8px 12px;font-size:15px">' + METAS.map(m => '<option value="' + m.id + '"' + (m.id === meta.id ? ' selected' : '') + '>' + esc(m.nome) + '</option>').join('') + '</select>' +
+   '<button class="btn pri" id="dvg">Gerar plano de hoje</button></div>' +
+   '<p class="small" style="margin-top:8px"><b>Público:</b> ' + esc(meta.publico) + '. <b>Tom:</b> ' + esc(meta.tom) + '.</p><p class="note" id="dvn"></p>') +
+  etapa(2, 'Agente de conteúdo',
+   '<p class="muted small">Gancho deste ciclo, escolhido entre as opções da meta. Troque o ciclo para ver outro gancho.</p>' +
+   '<p style="margin-top:8px">' + esc(GANCHOS[meta.id][d.ciclo % GANCHOS[meta.id].length]) + '</p>' +
+   '<div class="row" style="margin-top:8px"><button class="btn" id="dvc">Próximo gancho</button></div>') +
+  etapa(3, 'Subagentes por rede',
+   '<p class="muted small">Cada rede recebe o formato indicado pelas tendências e um link rastreado (utm_source), para medir de onde vêm os cadastros.</p>' +
+   '<div style="display:grid;gap:12px;margin-top:10px">' + REDES.map(rede => {
+    const itens = porRede(rede.id);
+    return '<div class="card" style="background:var(--sf2)"><h3>' + esc(rede.nome) + '</h3><p class="small"><b>Formato:</b> ' + esc(rede.formato) + '</p><p class="small muted"><b>Tendência:</b> ' + esc(rede.tendencia) + '</p>' +
+     (itens.length ? itens.map(r => '<div style="margin-top:10px"><textarea data-t="' + r.id + '" rows="6" aria-label="Rascunho para ' + esc(rede.nome) + '" style="width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px;font-size:15px;font-family:inherit">' + esc(r.texto) + '</textarea>' +
+       '<div class="row" style="margin-top:8px"><span class="tag">' + (r.estado === 'aprovado' ? 'Aprovado' : 'Rascunho') + '</span><button class="btn" data-cp="' + r.id + '">Copiar</button><button class="btn" data-ap="' + r.id + '">' + (r.estado === 'aprovado' ? 'Desaprovar' : 'Aprovar') + '</button></div></div>').join('')
+      : '<p class="muted small" style="margin-top:8px">Sem rascunho para esta meta. Gere o plano de hoje.</p>') + '</div>';
+   }).join('') + '</div>') +
+  etapa(4, 'Métricas e feedback',
+   '<p class="muted small">Anote os números de cada rede. O feedback indica onde concentrar o esforço.</p>' +
+   '<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Rede</th><th>Alcance</th><th>Cliques</th><th>Conversões</th></tr></thead><tbody>' +
+   REDES.map(rede => { const m = d.metricas[rede.id] || {}; return '<tr><td><b>' + esc(rede.nome) + '</b></td>' + ['alcance', 'cliques', 'conversoes'].map(k => '<td><input type="number" min="0" inputmode="numeric" data-m="' + rede.id + '" data-k="' + k + '" value="' + esc(m[k] || '') + '" aria-label="' + k + ' ' + esc(rede.nome) + '" style="width:100px;min-height:40px;border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:6px 8px"></td>').join('') + '</tr>'; }).join('') +
+   '</tbody></table></div><p class="small" id="dvf" style="margin-top:10px"><b>Feedback:</b> ' + esc(feedback(d)) + '</p>') +
+  '<div class="card"><h3>Tendências em uso</h3><p class="muted small">Os agentes usam esta lista ao escolher formato e gancho. Atualize quando observar algo novo nas suas redes.</p>' +
+   '<textarea id="dvt" rows="5" aria-label="Tendências" style="width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px;font-size:15px;font-family:inherit">' + esc(d.tendencias) + '</textarea>' +
+   '<p class="small muted" style="margin-top:8px">Fontes: ' + FONTES.map(f => esc(f[0]) + ' (' + esc(f[1]) + ')').join('; ') + '.</p></div>' +
+  '<div class="row"><button class="btn" id="dvl">Limpar rascunhos não aprovados</button></div>' +
+  '</div>';
 
- $('#dvm').onchange = e => { d.meta = e.target.value; dvGravar(d); };
+ $('#dvm').onchange = e => { d.meta = e.target.value; dvGravar(d); admDivulg(el); };
  $('#dvg').onclick = () => {
   d.meta = $('#dvm').value;
-  d.rascunhos = agenteOrquestrador(d.meta).concat(d.rascunhos.filter(r => r.estado === 'aprovado'));
-  dvGravar(d); $('#dvn').textContent = 'Rascunhos gerados. Revise antes de copiar.'; admDivulg(el);
+  const novos = agenteOrquestrador(d, METAS.find(m => m.id === d.meta) || METAS[0]);
+  d.rascunhos = d.rascunhos.filter(r => r.estado === 'aprovado' || r.meta !== d.meta).concat(novos);
+  dvGravar(d); admDivulg(el);
+  $('#dvn').textContent = 'Plano gerado. Revise cada rascunho antes de copiar.';
  };
+ $('#dvc').onclick = () => { d.ciclo = (d.ciclo || 0) + 1; dvGravar(d); admDivulg(el); };
+ $('#dvt').oninput = e => { d.tendencias = e.target.value; dvGravar(d); };
  $('#dvl').onclick = () => { if (!confirm('Apagar os rascunhos não aprovados?')) return; d.rascunhos = d.rascunhos.filter(r => r.estado === 'aprovado'); dvGravar(d); admDivulg(el); };
  $$('[data-t]', el).forEach(t => t.oninput = () => { const r = d.rascunhos.find(x => x.id === t.dataset.t); if (r) { r.texto = t.value; dvGravar(d); } });
  $$('[data-cp]', el).forEach(b => b.onclick = async () => { const r = d.rascunhos.find(x => x.id === b.dataset.cp); try { await navigator.clipboard.writeText(r.texto); $('#dvn').textContent = 'Texto copiado. Cole na rede.'; } catch (e) { $('#dvn').textContent = 'Não foi possível copiar neste navegador. Selecione o texto e copie.'; } });
  $$('[data-ap]', el).forEach(b => b.onclick = () => { const r = d.rascunhos.find(x => x.id === b.dataset.ap); r.estado = r.estado === 'aprovado' ? 'rascunho' : 'aprovado'; dvGravar(d); admDivulg(el); });
- $$('[data-m]', el).forEach(i => i.onchange = () => { const m = d.metricas[i.dataset.m] || (d.metricas[i.dataset.m] = {}); m[i.dataset.k] = i.value === '' ? '' : Math.max(0, +i.value); dvGravar(d); });
+ $$('[data-m]', el).forEach(i => i.onchange = () => { const m = d.metricas[i.dataset.m] || (d.metricas[i.dataset.m] = {}); m[i.dataset.k] = i.value === '' ? '' : Math.max(0, +i.value); dvGravar(d); admDivulg(el); });
 }
