@@ -16,14 +16,14 @@
  botao.id = 'pwa-instalar';
  botao.hidden = true;
  botao.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 76px);z-index:60;display:flex;gap:8px;align-items:center;background:var(--sf,#161a22);color:var(--ink,#e8eaf0);border:1px solid var(--ln,#2a3140);border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:500 14px/1.3 Inter,system-ui,sans-serif;max-width:calc(100vw - 24px)';
- botao.innerHTML = '<span>Instale a Esfervia no seu aparelho</span><button type="button" id="pwa-ok" style="border:0;border-radius:10px;padding:8px 12px;background:#378ADD;color:#fff;font:inherit;font-weight:500;cursor:pointer">Instalar</button><button type="button" id="pwa-nao" aria-label="Fechar" style="border:0;background:transparent;color:inherit;padding:6px 8px;font-size:18px;cursor:pointer">×</button>';
+ botao.innerHTML = '<span>Instale a Aprenviva no seu aparelho</span><button type="button" id="pwa-ok" style="border:0;border-radius:10px;padding:8px 12px;background:#378ADD;color:#fff;font:inherit;font-weight:500;cursor:pointer">Instalar</button><button type="button" id="pwa-nao" aria-label="Fechar" style="border:0;background:transparent;color:inherit;padding:6px 8px;font-size:18px;cursor:pointer">×</button>';
  document.body.appendChild(botao);
 
  const fecha = () => { botao.hidden = true; try { localStorage.setItem(CHAVE, String(Date.now())); } catch (e) {} };
  botao.querySelector('#pwa-nao').onclick = fecha;
 
  window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault(); evento = e; botao.querySelector('span').textContent = 'Instale a Esfervia no seu aparelho'; botao.hidden = false;
+  e.preventDefault(); evento = e; botao.querySelector('span').textContent = 'Instale a Aprenviva no seu aparelho'; botao.hidden = false;
  });
  botao.querySelector('#pwa-ok').onclick = async () => {
   if (evento) { evento.prompt(); const r = await evento.userChoice.catch(() => null); evento = null; if (r && r.outcome === 'accepted') botao.hidden = true; else fecha(); return; }
@@ -31,5 +31,5 @@
  };
  window.addEventListener('appinstalled', () => { botao.hidden = true; evento = null; });
 
- if (ios) { botao.querySelector('span').textContent = 'Instale a Esfervia na tela inicial'; botao.hidden = false; }
+ if (ios) { botao.querySelector('span').textContent = 'Instale a Aprenviva na tela inicial'; botao.hidden = false; }
 })();

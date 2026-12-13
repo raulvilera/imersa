@@ -199,7 +199,7 @@ function entrar(){
    <div class="flt f2"><span class="ic">${svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>')}</span><span><b>Tutor de IA</b>Tira dúvidas na hora</span></div>
    <div class="flt f3"><span class="ic">${svg('<path d="M12 11v3a7 7 0 0 1-1 3.5M8.5 7.5A5 5 0 0 1 17 11v1.5M9 11a3 3 0 0 1 6 0v2a10 10 0 0 1-1.4 5.2"/>')}</span><span><b>Entrada pela digital</b>Sem senha para lembrar</span></div>
   </div></section>
- <section class="wrap band" id="recursos"><div class="sec-h"><span class="eyebrow"><i></i>Por que a Esfervia</span><h2 style="margin-top:14px">Ciência que se vê, se toca e se gira</h2><p>Cada simulador junta modelo 3D, explicação, quiz e desafio num só lugar.</p></div>
+ <section class="wrap band" id="recursos"><div class="sec-h"><span class="eyebrow"><i></i>Por que a Aprenviva</span><h2 style="margin-top:14px">Ciência que se vê, se toca e se gira</h2><p>Cada simulador junta modelo 3D, explicação, quiz e desafio num só lugar.</p></div>
   <div class="feat4">${FEAT.map(([i, t, d]) => '<div class="card"><div class="ic">' + svg(i) + '</div><h3>' + t + '</h3><p>' + d + '</p></div>').join('')}</div></section>
  <section class="wrap band" id="galeria" style="padding-top:0"><div class="sec-h"><h2>${nS} simuladores, ${DISC.length} disciplinas</h2><p>De Ciências e Matemática a Arte, Filosofia e Educação Financeira.</p></div>
   <div class="galeria">${['planeta-terra', 'laboratorio-quimica', 'matematica', 'linha-do-tempo', 'arte', 'financeira', 'robotica', 'leitura'].map(id => SM[id]).filter(visivel).map(m => '<figure><img src="capas/' + m.id + '.jpg" alt="" loading="lazy"><figcaption>' + esc(m.nome) + '<span>' + m.disc.map(d => DM[d].nome).join(' · ') + '</span></figcaption></figure>').join('')}</div></section>
@@ -342,7 +342,7 @@ function assinar(m, so){
   '<label class="opcao"><input type="radio" name="mt" value="cartao"><span><b>Cartão de crédito · renova sozinho todo mês</b><br><span class="small muted">Cobrança mensal automática. Cancele quando quiser em Planos.</span></span></label>' +
   '<label class="opcao"><input type="radio" name="mt" value="avulso"><span><b>Boleto ou cartão à vista · 1 mês</b><br><span class="small muted">Pelo site do Mercado Pago. Boleto compensa em até 2 dias úteis.</span></span></label></fieldset>' +
   '<label class="f" style="margin-top:10px">' + (ehProf() || idade() >= 18 ? 'Seu e-mail' : 'E-mail do responsável que vai pagar') + '<input type="email" id="pem" value="' + esc(emailIni) + '" autocomplete="email" style="width:100%;min-height:46px;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:10px 12px;font-size:16px"></label>' +
-  '<p class="note">Primeiro você confirma com a sua digital; depois vai para o ambiente seguro do Mercado Pago. Os dados do cartão não passam pela Esfervia.</p><p class="note" id="perr" role="alert" style="color:var(--bad)"></p>' +
+  '<p class="note">Primeiro você confirma com a sua digital; depois vai para o ambiente seguro do Mercado Pago. Os dados do cartão não passam pela Aprenviva.</p><p class="note" id="perr" role="alert" style="color:var(--bad)"></p>' +
   '<div class="row"><button class="btn pri" id="ok">' + (API_OK ? 'Ir para o pagamento' : 'Abrir o site para pagar') + '</button><button class="btn" id="cx">Cancelar</button></div></div>';
  modal.hidden = false; $('#ok').focus();
  const rotOk = () => { if (API_OK) $('#ok').textContent = $('input[name=mt]:checked', modal).value === 'pix' ? 'Gerar Pix' : 'Ir para o pagamento'; };
@@ -365,7 +365,7 @@ function assinar(m, so){
 modal.onclick = e => { if (e.target === modal) modal.hidden = true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.hidden = true; });
 
-/* Pix dentro da Esfervia: QR Code, copia e cola e liberação automática */
+/* Pix dentro da Aprenviva: QR Code, copia e cola e liberação automática */
 let PIXVIG = null;
 function telaPix(px, m){
  clearInterval(PIXVIG);
@@ -401,7 +401,7 @@ function planos(){
   (k === 'tema' || k === 'disc' ? '<p class="small">Escolha o simulador no catálogo para assinar.</p>' : '<button class="btn pri" data-k="' + k + '">Assinar</button>') + '</div>').join('');
  app.innerHTML = '<section class="wrap band"><h1>Planos</h1><p class="muted">Pague com cartão (renovação mensal automática) ou com Pix, boleto ou cartão para 1 mês. Pagamento processado pelo Mercado Pago.</p><div class="grid">' + cards + '</div>' +
   '<div class="row" style="justify-content:space-between;margin-top:32px"><h2 style="margin:0">Minhas assinaturas</h2><button class="btn" id="psync">' + ico('recarga') + ' Atualizar</button></div><div id="mass" style="margin-top:12px"></div><div id="mcod"></div></section>';
- $$('[data-k]', app).forEach(b => b.onclick = () => assinar(Object.assign({}, SIMS[0], {nome: 'a Esfervia', resumo: b.dataset.k === 'prof' ? 'Acesso de professor a toda a plataforma.' : 'Acesso a todos os simuladores da plataforma.'}), b.dataset.k));
+ $$('[data-k]', app).forEach(b => b.onclick = () => assinar(Object.assign({}, SIMS[0], {nome: 'a Aprenviva', resumo: b.dataset.k === 'prof' ? 'Acesso de professor a toda a plataforma.' : 'Acesso a todos os simuladores da plataforma.'}), b.dataset.k));
  const pinta = (msg) => {
   const L = PAG.itens || [];
   $('#mass').innerHTML = (msg ? '<p class="note">' + msg + '</p>' : '') + (L.length || adm.length ? '<div class="card scroll"><table><thead><tr><th>Plano</th><th>Forma</th><th>Situação</th><th>Validade</th><th></th></tr></thead><tbody>' +
@@ -603,7 +603,7 @@ function dados(){
    <div class="row" style="margin-top:14px"><button class="btn" id="cp">Copiar meus dados</button><button class="btn" id="sai">Sair</button><button class="btn" id="del" style="border-color:var(--bad);color:var(--bad)">Apagar todos os meus dados</button></div><p class="note" id="dm"></p></div>
   <div class="card" style="margin-top:16px"><h3>Minhas digitais</h3><p class="small muted">Aparelhos que podem entrar na sua conta. Cadastre também o celular e o computador que você usa. Se o seu celular sincroniza senhas (Google ou iCloud), a digital já vale nos outros aparelhos da mesma conta.</p><div id="dgl"><span class="spin"></span></div>
    <div class="row" style="margin-top:10px"><button class="btn pri" id="dga">${icoDigital}Cadastrar digital deste aparelho</button></div><p class="note" id="dgm"></p></div>
-  <p class="note" style="margin-top:12px">Cadastro e assinaturas ficam no servidor da Esfervia (banco de dados no Brasil, em São Paulo). Progresso e banco de atividades ficam neste navegador.</p></section>`;
+  <p class="note" style="margin-top:12px">Cadastro e assinaturas ficam no servidor da Aprenviva (banco de dados no Brasil, em São Paulo). Progresso e banco de atividades ficam neste navegador.</p></section>`;
  const listaDig = async () => { try { const j = await apiC('eu'); aplicaUsuario(j.usuario);
    $('#dgl').innerHTML = '<div class="scroll"><table><tbody>' + j.digitais.map(d => '<tr><td><b>' + esc(d.aparelho || 'Aparelho') + '</b><br><span class="small muted">Cadastrada em ' + new Date(d.criado).toLocaleDateString('pt-BR') + (d.ultimo_uso ? ' · último uso ' + new Date(d.ultimo_uso).toLocaleDateString('pt-BR') : '') + '</span></td><td style="text-align:right">' + (j.digitais.length > 1 ? '<button class="btn" data-rd="' + esc(d.id) + '">Remover</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
    $$('[data-rd]').forEach(b => b.onclick = async () => { if (!confirm('Remover esta digital? Esse aparelho não vai mais conseguir entrar.')) return; try { await apiC('remover-digital', {id: b.dataset.rd}); listaDig(); } catch (e) { $('#dgm').textContent = e.message; } });

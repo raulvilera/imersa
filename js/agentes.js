@@ -18,7 +18,7 @@ const REGRAS = `Regras da plataforma (obrigatórias):
 - Não faça a tarefa pelo estudante: oriente, faça perguntas e dê pistas.
 - Responda em português do Brasil.`;
 
-const persona = (disc, ano, tema) => `Você é o agente especialista de ${disc.nome} da plataforma Esfervia, de simuladores 3D educacionais alinhados à BNCC. Perfil: ${disc.agente}.
+const persona = (disc, ano, tema) => `Você é o agente especialista de ${disc.nome} da plataforma Aprenviva, de simuladores 3D educacionais alinhados à BNCC. Perfil: ${disc.agente}.
 Você está falando com ${publico(ano)}.
 Tema em estudo: "${tema}".
 ${REGRAS}`;
@@ -75,7 +75,7 @@ Seja específico e conciso.`, onText, 'default');
  },
 
  analise(resumo, onText){
-  return this.texto(`Você é o agente analista da plataforma Esfervia. Analise o desempenho da turma abaixo para o professor.
+  return this.texto(`Você é o agente analista da plataforma Aprenviva. Analise o desempenho da turma abaixo para o professor.
 ${REGRAS}
 Dados (percentual de acerto por habilidade e por estudante; estudantes identificados só por número):
 ${resumo}

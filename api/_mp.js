@@ -1,4 +1,4 @@
-/* Esfervia · utilidades do servidor para o Mercado Pago.
+/* Aprenviva · utilidades do servidor para o Mercado Pago.
    A chave fica só na variável de ambiente MP_ACCESS_TOKEN (Vercel); nunca no código nem no navegador. */
 const cfg = require('../dados/config.json');
 
@@ -14,7 +14,7 @@ function item(tipo, alvo){
  if (tipo === 'tema' && !/^[a-z0-9-]{2,40}$/.test(alvo)) return null;
  if (tipo === 'disc' && !DISC[alvo]) return null;
  if (tipo === 'completo' || tipo === 'prof') alvo = '';
- return {tipo, alvo, valor: preco(tipo), titulo: 'Esfervia · ' + NOME[tipo] + (tipo === 'disc' ? ' (' + DISC[alvo] + ')' : '')};
+ return {tipo, alvo, valor: preco(tipo), titulo: 'Aprenviva · ' + NOME[tipo] + (tipo === 'disc' ? ' (' + DISC[alvo] + ')' : '')};
 }
 const refOk = r => typeof r === 'string' && /^[A-Za-z0-9]{20,64}$/.test(r);
 const ext = (ref, it) => ['imersa', ref, it.tipo, it.alvo].join(':');
