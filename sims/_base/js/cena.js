@@ -1,5 +1,5 @@
 /* =========================================================================
-   IMERSA — Cena 3D compartilhada pelos simuladores
+   ESFERVIA — Cena 3D compartilhada pelos simuladores
    ========================================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
