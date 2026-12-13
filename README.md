@@ -1,6 +1,6 @@
-# Esfervia — simuladores 3D educacionais
+# Aprenviva — simuladores 3D educacionais
 
-O conhecimento em todas as dimensões. Plataforma de simuladores educacionais em 3D, com perfis de professor e estudante, alinhada à BNCC, do Ensino Fundamental ao Ensino Médio.
+Aprender vivo, em 3D. Plataforma de simuladores educacionais em 3D, com perfis de professor e estudante, alinhada à BNCC, do Ensino Fundamental ao Ensino Médio.
 
 ## Estrutura
 

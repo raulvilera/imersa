@@ -1,7 +1,7 @@
-/* Service worker da Esfervia.
+/* Service worker da Aprenviva.
    Estratégia: rede primeiro (sempre a versão mais nova quando há conexão) e,
    sem conexão, a última cópia guardada. Nunca guarda chamadas à API nem pagamentos. */
-const VERSAO = 'imersa-v2';
+const VERSAO = 'imersa-v3';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/js/app.js', '/js/divulgacao.js', '/js/agentes.js', '/dados/bncc.js', '/dados/simuladores.js', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', e => {

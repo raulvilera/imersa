@@ -1,5 +1,5 @@
 /* GET /api/admin  (conta de administrador com sessão, ou cabeçalho x-admin-key = ADMIN_KEY)
-   Lista assinaturas e pagamentos da Esfervia direto do Mercado Pago, para a área administrativa. */
+   Lista assinaturas e pagamentos da Aprenviva direto do Mercado Pago, para a área administrativa. */
 const {lerExt, mp, responde, falha, NOME, DISC} = require('./_mp');
 const crypto = require('crypto');
 const {sessao} = require('./_auth');
