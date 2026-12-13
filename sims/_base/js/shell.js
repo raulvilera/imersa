@@ -1,5 +1,5 @@
 /* =========================================================================
-   IMERSA — Estrutura comum dos simuladores
+   ESFERVIA — Estrutura comum dos simuladores
    Abas (Explorar, Roteiros, BNCC, Quiz, Desafio, Saiba mais), módulos 3D,
    lateral de controles, busca, tema, foto e tela cheia.
    Cada simulador fornece: módulos, conteúdo, roteiros e desafios.

@@ -1,6 +1,6 @@
 /* POST /api/checkout  {tipo, alvo, metodo:'cartao'|'pix'|'avulso', email}  (com sessão e digital confirmada há pouco)
    cartao → assinatura mensal com cobrança automática no cartão (preapproval) → {url}
-   pix    → cobrança Pix criada aqui mesmo → {pix:{qr, copiaecola, expira, id}} (o QR aparece dentro da Imersa)
+   pix    → cobrança Pix criada aqui mesmo → {pix:{qr, copiaecola, expira, id}} (o QR aparece dentro da Esfervia)
    avulso → 1 mês por boleto ou cartão à vista (Checkout Pro) → {url} */
 const {item, ext, mp, origem, corpo, responde, falha} = require('./_mp');
 const {sessao} = require('./_auth');

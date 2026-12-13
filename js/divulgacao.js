@@ -15,7 +15,7 @@ const REDES = [
  {id: 'facebook', nome: 'Facebook', max: 2000, formato: 'Post com vídeo curto e link, para grupos de professores e responsáveis.', tendencia: 'Grupos são uma forma de alcançar públicos menores e mais engajados.'}
 ];
 const METAS = [
- {id: 'testes', nome: 'Gerar testes gratuitos', tom: 'convite direto e curiosidade', publico: 'professores que ainda não conhecem a Imersa'},
+ {id: 'testes', nome: 'Gerar testes gratuitos', tom: 'convite direto e curiosidade', publico: 'professores que ainda não conhecem a Esfervia'},
  {id: 'professores', nome: 'Alcançar professores', tom: 'prático, mostrando como usar em aula', publico: 'professores de ciências, matemática e educação física'},
  {id: 'assinaturas', nome: 'Aumentar assinaturas', tom: 'benefício claro e preço transparente', publico: 'professores e estudantes que já testaram'}
 ];
@@ -39,7 +39,7 @@ function agenteConteudo(d, meta){
  const gancho = GANCHOS[meta.id][d.ciclo % GANCHOS[meta.id].length];
  const base = {
   testes: 'Teste gratuitamente simuladores 3D alinhados à BNCC: ' + lista + '.',
-  professores: 'Os simuladores da Imersa levam o 3D para a sala de aula: ' + lista + '.',
+  professores: 'Os simuladores da Esfervia levam o 3D para a sala de aula: ' + lista + '.',
   assinaturas: 'Plano completo por ' + DV.reais(DV.CFG.precos.completo) + ' ao mês, com simuladores 3D alinhados à BNCC.'
  };
  return {gancho, texto: gancho + '\n\n' + base[meta.id]};
@@ -62,7 +62,7 @@ function agenteOrquestrador(d, meta){
 function subagente(rede, base, meta){
  const link = linkRastreado(rede.id, meta.id);
  let t = base;
- if (rede.id === 'instagram') t = base + '\n\n' + link + '\n#imersa #simuladores3d #bncc #educacao';
+ if (rede.id === 'instagram') t = base + '\n\n' + link + '\n#esfervia #simuladores3d #bncc #educacao';
  if (rede.id === 'tiktok') t = '[Gancho, 3 s] ' + base.split('\n')[0] + '\n[Demonstração, 20 s] Mostre o simulador em movimento.\n[Chamada, 5 s] ' + link;
  if (rede.id === 'linkedin') t = 'Para professores que querem aulas mais visuais:\n\n' + base + '\n\n' + link + '\n#educação #tecnologiaeducacional #BNCC';
  if (rede.id === 'facebook') t = base + '\n\nTeste grátis: ' + link;

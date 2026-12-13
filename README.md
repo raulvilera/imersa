@@ -1,6 +1,6 @@
-# Imersa — simuladores 3D
+# Esfervia — simuladores 3D educacionais
 
-Plataforma de simuladores educacionais em 3D, com perfis de professor e estudante, alinhada à BNCC, do Ensino Fundamental ao Ensino Médio.
+O conhecimento em todas as dimensões. Plataforma de simuladores educacionais em 3D, com perfis de professor e estudante, alinhada à BNCC, do Ensino Fundamental ao Ensino Médio.
 
 ## Estrutura
 

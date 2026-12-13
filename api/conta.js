@@ -40,7 +40,7 @@ function perfilValido(p){
  }
  return {perfil: 'aluno', nome, ano: a, nasc: n, email: emailOk(String(p.email || '')) ? String(p.email).trim().toLowerCase() : null, discs: [], consent: {versao: 'termos-v1', data: new Date().toISOString().slice(0, 10), por: 'proprio'}};
 }
-const opReg = (rp, uid, nome, excluir) => generateRegistrationOptions({rpName: 'Imersa', rpID: rp.rpID, userName: nome, userDisplayName: nome, userID: Buffer.from(uid.replace(/-/g, ''), 'hex'),
+const opReg = (rp, uid, nome, excluir) => generateRegistrationOptions({rpName: 'Esfervia', rpID: rp.rpID, userName: nome, userDisplayName: nome, userID: Buffer.from(uid.replace(/-/g, ''), 'hex'),
  attestationType: 'none', excludeCredentials: (excluir || []).map(k => ({id: k.id, transports: k.transportes})),
  authenticatorSelection: {residentKey: 'required', userVerification: 'required'}, supportedAlgorithmIDs: [-7, -257]});
 async function guardaDesafio(sql, tipo, desafio, usuario, dados){
@@ -58,7 +58,7 @@ async function confereDigital(sql, rp, d, resposta, usuarioEsperado){
  const id = resposta && resposta.id;
  if (typeof id !== 'string' || id.length > 512) throw erro('Resposta inválida.');
  const [k] = await sql`select * from passkeys where id = ${id}`;
- if (!k) throw erro('Esta digital não está cadastrada na Imersa. Crie sua conta primeiro.', 404);
+ if (!k) throw erro('Esta digital não está cadastrada na Esfervia. Crie sua conta primeiro.', 404);
  if (usuarioEsperado && k.usuario_id !== usuarioEsperado) throw erro('Use a digital cadastrada nesta conta.', 403);
  const v = await verifyAuthenticationResponse({response: resposta, expectedChallenge: d.desafio, expectedOrigin: rp.origem, expectedRPID: rp.rpID, requireUserVerification: true,
   credential: {id: k.id, publicKey: new Uint8Array(k.chave_publica), counter: Number(k.contador), transports: k.transportes}});

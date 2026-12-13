@@ -1,7 +1,7 @@
 {
-  "name": "Imersa — simuladores 3D",
-  "short_name": "Imersa",
-  "description": "Simuladores 3D alinhados à BNCC para professores e estudantes.",
+  "name": "Esfervia — simuladores 3D educacionais",
+  "short_name": "Esfervia",
+  "description": "Esfervia: simuladores 3D educacionais alinhados à BNCC para estudantes e professores. O conhecimento em todas as dimensões.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
