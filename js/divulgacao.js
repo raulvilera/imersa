@@ -65,7 +65,7 @@ function subagente(rede, base, meta){
  if (rede.id === 'instagram') t = base + '\n\n' + link + '\n#aprenviva #simuladores3d #bncc #educacao';
  if (rede.id === 'tiktok') t = '[Gancho, 3 s] ' + base.split('\n')[0] + '\n[Demonstração, 20 s] Mostre o simulador em movimento.\n[Chamada, 5 s] ' + link;
  if (rede.id === 'linkedin') t = 'Para professores que querem aulas mais visuais:\n\n' + base + '\n\n' + link + '\n#educação #tecnologiaeducacional #BNCC';
- if (rede.id === 'facebook') t = base + '\n\nTeste grátis: ' + link;
+ if (rede.id === 'facebook') t = base + '\n\nTeste grátis, sem cadastro: ' + link;
  return t.slice(0, rede.max);
 }
 

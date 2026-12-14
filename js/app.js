@@ -97,6 +97,13 @@ try { const c = JSON.parse(localStorage.getItem(KA) || 'null'); if (c) CFG = Obj
 const salvaCfg = () => { CFG.atualizado = new Date().toISOString(); try { localStorage.setItem(KA, JSON.stringify(CFG)); } catch (e) {} };
 const visivel = m => !!m && !CFG.ocultos.includes(m.id);
 const reais = v => 'R$ ' + (+v).toFixed(2).replace('.', ',');
+/* demonstração gratuita sem cadastro: um simulador completo, sem conta, sem tutor de IA e sem dados de usuário */
+const DEMO_ID = 'planeta-terra';
+const DESC_PLANO = {tema:'Um simulador completo, com tutor de IA com limite de uso.', disc:'Todos os simuladores de uma disciplina.', completo:'Todos os simuladores da plataforma, com tutor e correção de dissertativas.', prof:'Todos os simuladores, gerador de atividades, roteiros e relatórios de até 5 turmas.'};
+const cartoesPlanos = () => ['tema','disc','completo','prof'].map(k =>
+ '<div class="card plano"><h3>' + {tema:'Só este simulador',disc:'Toda a disciplina',completo:'Todas as disciplinas',prof:'Plano Professor'}[k] + '</h3>' +
+ '<div class="preco"><span data-preco="' + k + '">' + reais(CFG.precos[k]) + '</span><span class="small muted">/mês</span></div>' +
+ '<p class="small muted">' + DESC_PLANO[k] + '</p></div>').join('');
 const ocorr = () => { try { return JSON.parse(localStorage.getItem(KO) || '[]'); } catch (e) { return []; } };
 function registra(o){ const L = ocorr(); L.unshift(Object.assign({quando: new Date().toISOString(), aparelho: aparelho()}, o)); try { localStorage.setItem(KO, JSON.stringify(L.slice(0, 200))); } catch (e) {} }
 function aparelho(){ const u = navigator.userAgent, m = /Mobi|Android|iPhone|iPad/.test(u) ? 'Celular' : 'Computador';
@@ -152,7 +159,7 @@ function topo(){
  document.body.classList.toggle('logado', !!S.user);
  if (!S.user) { nav.innerHTML = ''; tb.hidden = true; tb.innerHTML = '';
   const lp = VIEW === 'entrar';
-  nav.innerHTML = lp ? '<div class="lpnav"><a href="#recursos">Recursos</a><a href="#galeria">Simuladores</a><a href="#cadastro">Criar acesso</a></div>' : '';
+  nav.innerHTML = lp ? '<div class="lpnav"><a href="#recursos">Recursos</a><a href="#galeria">Simuladores</a><a href="#planos">Planos e preços</a><a href="#cadastro">Criar acesso</a></div>' : '';
   who.innerHTML = lp ? '<button class="btn" id="tentrar">' + icoDigital + 'Entrar</button>' : '';
   if (lp) $('#tentrar').onclick = () => { const b = $('#bentrar'); if (b) { scrollTo({top: 0, behavior: 'smooth'}); b.click(); } };
   return; }
@@ -188,7 +195,8 @@ function entrar(){
    <span class="eyebrow"><i></i>Simuladores 3D · BNCC</span>
    <h1>Aprender explorando <span class="grad">em 3D</span></h1>
    <p class="lead">Simuladores completos, com modelos reais e conteúdo aprofundado. Professor e estudante entram cada um no seu ambiente, do Ensino Fundamental ao Médio.</p>
-   <div class="cta"><a class="btn pri" href="#cadastro">Criar meu acesso</a><button class="btn" id="bentrar">${icoDigital}Entrar com a digital</button></div>
+   <div class="cta"><button class="btn pri" id="bdemo">Testar grátis, sem cadastro</button><a class="btn" href="#planos">Ver planos e preços</a><button class="btn" id="bentrar">${icoDigital}Entrar com a digital</button></div>
+   <p class="note" style="margin:10px 0 0">Na demonstração você explora o Planeta Terra 3D completo, sem criar conta. Planos a partir de <span data-preco="tema">${reais(CFG.precos.tema)}</span>/mês.</p>
    <div id="ts-l" style="margin-top:10px"></div><p class="note" id="lerr" role="alert" style="color:var(--bad);margin:8px 0 0"></p>
    <div class="stats"><div><b>${nS}</b><span>simuladores completos</span></div><div><b>${nC}</b><span>temas da BNCC</span></div><div><b>${DISC.length}</b><span>tutores de IA</span></div></div>
   </div>
@@ -203,6 +211,10 @@ function entrar(){
   <div class="feat4">${FEAT.map(([i, t, d]) => '<div class="card"><div class="ic">' + svg(i) + '</div><h3>' + t + '</h3><p>' + d + '</p></div>').join('')}</div></section>
  <section class="wrap band" id="galeria" style="padding-top:0"><div class="sec-h"><h2>${nS} simuladores, ${DISC.length} disciplinas</h2><p>De Ciências e Matemática a Arte, Filosofia e Educação Financeira.</p></div>
   <div class="galeria">${['planeta-terra', 'laboratorio-quimica', 'matematica', 'linha-do-tempo', 'arte', 'financeira', 'robotica', 'leitura'].map(id => SM[id]).filter(visivel).map(m => '<figure><img src="capas/' + m.id + '.jpg" alt="" loading="lazy"><figcaption>' + esc(m.nome) + '<span>' + m.disc.map(d => DM[d].nome).join(' · ') + '</span></figcaption></figure>').join('')}</div></section>
+ <section class="wrap band" id="planos" style="padding-top:0"><div class="sec-h"><span class="eyebrow"><i></i>Planos e preços</span><h2 style="margin-top:14px">Preço claro, sem surpresa</h2><p>Teste o Planeta Terra 3D grátis e sem cadastro. Para liberar os demais simuladores, escolha um plano mensal:</p></div>
+  <div class="grid">${cartoesPlanos()}</div>
+  <p class="muted small" style="margin-top:16px">Pagamento pelo Mercado Pago: Pix, boleto ou cartão à vista valem por 1 mês; no cartão de crédito, a cobrança renova todo mês e você cancela quando quiser em Planos. Para assinar, crie seu acesso abaixo.</p>
+  <div class="cta" style="margin-top:8px"><button class="btn pri" id="bdemo2">Testar grátis, sem cadastro</button><a class="btn" href="#cadastro">Criar meu acesso e assinar</a></div></section>
  <section class="wrap band" id="cadastro"><div class="cad"><div><span class="eyebrow"><i></i>Comece agora</span><h2 style="margin-top:14px">Crie seu acesso em 1 minuto</h2><p class="muted">O perfil que você escolher define o ambiente que abre a cada entrada.</p>
   <ol class="passos"><li><div><b>Escolha o perfil</b><span>Estudante ou professor.</span></div></li><li><div><b>Preencha o básico</b><span>Só o necessário, conforme a LGPD e o ECA Digital.</span></div></li><li><div><b>Confirme com a digital</b><span>Ou com o Face ID ou o PIN do aparelho. Sem senha.</span></div></li></ol></div>
   <div class="card">
@@ -218,6 +230,8 @@ function entrar(){
    if (imgs.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const tm = setInterval(() => { if (!document.body.contains(imgs[0])) return clearInterval(tm);
     imgs[k].classList.remove('on'); pts[k].classList.remove('on'); k = (k + 1) % imgs.length; imgs[k].classList.add('on'); pts[k].classList.add('on');
     const m = SM[imgs[k].getAttribute('src').slice(6, -4)]; if (m) { $('#vnome').textContent = m.nome; $('#vdisc').textContent = m.disc.map(d => DM[d].nome).join(' · '); } }, 4000); } }
+ const abreDemo = () => ir('player', DEMO_ID);
+ $('#bdemo').onclick = abreDemo; const bd2 = $('#bdemo2'); if (bd2) bd2.onclick = abreDemo;
  $('#bentrar').onclick = async () => { const b = $('#bentrar'); b.disabled = true; $('#lerr').textContent = '';
   try { await entrarComDigital('#ts-l'); FILTRO = null; ir('explorar'); sincroniza().catch(() => {}); }
   catch (e) { $('#lerr').textContent = e.message; b.disabled = false; } };
@@ -397,7 +411,7 @@ function planos(){
  if (a.prof) adm.push('Plano Professor'); if (a.completo) adm.push('Todas as disciplinas');
  a.discs.forEach(d => adm.push('Disciplina: ' + DM[d].nome)); a.temas.filter(id => SM[id]).forEach(id => adm.push('Simulador: ' + SM[id].nome));
  const cards = (ehProf() ? ['prof'] : ['tema', 'disc', 'completo']).map(k => '<div class="card plano"><h3>' + PRECOS[k][0] + '</h3><div class="preco">' + PRECOS[k][1].replace('/mês', '<span class="small muted">/mês</span>') + '</div><p class="small muted">' +
-  {tema:'Um simulador completo, com tutor de IA com limite de uso.', disc:'Todos os simuladores de uma disciplina.', completo:'Todos os simuladores da plataforma, com tutor e correção de dissertativas.', prof:'Todos os simuladores, gerador de atividades, roteiros e relatórios de até 5 turmas.'}[k] + '</p>' +
+  DESC_PLANO[k] + '</p>' +
   (k === 'tema' || k === 'disc' ? '<p class="small">Escolha o simulador no catálogo para assinar.</p>' : '<button class="btn pri" data-k="' + k + '">Assinar</button>') + '</div>').join('');
  app.innerHTML = '<section class="wrap band"><h1>Planos</h1><p class="muted">Pague com cartão (renovação mensal automática) ou com Pix, boleto ou cartão para 1 mês. Pagamento processado pelo Mercado Pago.</p><div class="grid">' + cards + '</div>' +
   '<div class="row" style="justify-content:space-between;margin-top:32px"><h2 style="margin:0">Minhas assinaturas</h2><button class="btn" id="psync">' + ico('recarga') + ' Atualizar</button></div><div id="mass" style="margin-top:12px"></div><div id="mcod"></div></section>';
@@ -444,36 +458,50 @@ function avisoPag(txt, ok){
 
 /* ---------- simulador em tela cheia, com tutor ao lado ---------- */
 function player(id){
- const m = SM[id]; if (!m) return ir('explorar'); const d = DM[m.disc[0]];
- S.prog[id] = Object.assign(S.prog[id] || {}, {aberto: hoje(), ts: Date.now(), vezes: ((S.prog[id] || {}).vezes || 0) + 1}); salva();
+ const m = SM[id]; if (!m) return ir(S.user ? 'explorar' : 'entrar'); const d = DM[m.disc[0]];
+ const demo = !S.user;
+ if (demo && id !== DEMO_ID) return ir('entrar');
+ if (!demo) { S.prog[id] = Object.assign(S.prog[id] || {}, {aberto: hoje(), ts: Date.now(), vezes: ((S.prog[id] || {}).vezes || 0) + 1}); salva(); }
  document.body.classList.add('jogando');
  app.innerHTML = `<section class="player"><div class="pbar"><button class="ib so" id="volta" aria-label="Voltar aos simuladores">${ico('volta')}<span class="txt">Voltar</span></button>
-   <div class="tit"><b>${esc(m.nome)}</b><span class="small muted">${m.disc.map(x => DM[x].nome).join(' · ')}</span></div>
-   <button class="ib" id="tt" aria-expanded="false" aria-label="Tutor de IA">${ico('chat')}<span class="txt">Tutor de IA</span></button>
-   <button class="ib so" id="rp" aria-label="Avisar um problema" title="Avisar um problema">${ico('alerta')}</button>
+   <div class="tit"><b>${esc(m.nome)}</b><span class="small muted">${demo ? 'Demonstração gratuita, sem cadastro' : m.disc.map(x => DM[x].nome).join(' · ')}</span></div>
+   ${demo ? '<button class="ib" id="bassina" style="background:var(--grad);border:0;color:#fff">Assinar a partir de ' + reais(CFG.precos.tema) + '/mês</button>' : '<button class="ib" id="tt" aria-expanded="false" aria-label="Tutor de IA">' + ico('chat') + '<span class="txt">Tutor de IA</span></button>'}
+   ${demo ? '' : '<button class="ib so" id="rp" aria-label="Avisar um problema" title="Avisar um problema">' + ico('alerta') + '</button>'}
    <button class="ib so" id="fs" aria-label="Tela cheia" title="Tela cheia">${ico('tela')}</button></div>
   <div class="pcorpo"><iframe id="sim" title="${esc(m.nome)}" allow="fullscreen; autoplay" loading="eager"></iframe>
    <div class="pcarga" id="pc"><div class="cx"><span class="spin"></span><p>Abrindo o ${esc(m.nome)}…</p></div></div>
    <aside class="tutor" id="tut" hidden><div class="row" style="justify-content:space-between"><h3 style="margin:0">Tutor de ${esc(d.nome)}</h3><button class="btn" id="tx" aria-label="Fechar tutor">Fechar</button></div><div id="tab"></div></aside></div></section>`;
- $('#volta').onclick = () => ir('explorar');
+ $('#volta').onclick = () => ir(demo ? 'entrar' : 'explorar');
+ if (demo) $('#bassina').onclick = () => conviteAssinar(m);
  const tut = $('#tut'), tt = $('#tt'); let iniciado = false;
- const alterna = on => { tut.hidden = !on; tt.setAttribute('aria-expanded', on); if (on && !iniciado) { iniciado = true; tutor({d, t:{t: m.nome}}, $('#tab')); } };
- tt.onclick = () => alterna(tut.hidden); $('#tx').onclick = () => alterna(false);
+ const alterna = on => { tut.hidden = !on; if (tt) tt.setAttribute('aria-expanded', on); if (on && !iniciado) { iniciado = true; tutor({d, t:{t: m.nome}}, $('#tab')); } };
+ if (tt) tt.onclick = () => alterna(tut.hidden); $('#tx').onclick = () => alterna(false);
  const fs = $('#fs'), fr = $('#sim');
  if (!(fr.requestFullscreen || fr.webkitRequestFullscreen)) fs.hidden = true;
  fs.onclick = () => { try { (fr.requestFullscreen || fr.webkitRequestFullscreen).call(fr); } catch (e) {} };
- $('#rp').onclick = () => reportar(m);
- carregaSim(m);
+ const rp = $('#rp'); if (rp) rp.onclick = () => reportar(m);
+ carregaSim(m, demo);
+}
+/* convite ao fim da demonstração: preços reais e caminho para assinar */
+function conviteAssinar(m){
+ modal.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="ct"><h2 id="ct">Gostou do ' + esc(m.nome) + '?</h2>' +
+  '<p class="muted">A demonstração é gratuita e sem cadastro. Para liberar todos os simuladores, o tutor de IA e, para professores, turmas e relatórios, escolha um plano:</p>' +
+  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">' + cartoesPlanos() + '</div>' +
+  '<p class="note" style="margin-top:12px">Pix, boleto ou cartão à vista valem por 1 mês; no cartão de crédito renova todo mês e cancela quando quiser. Pagamento pelo Mercado Pago.</p>' +
+  '<div class="row"><button class="btn pri" id="cok">Criar meu acesso e assinar</button><button class="btn" id="ccx">Continuar testando</button></div></div>';
+ modal.hidden = false;
+ $('#ccx').onclick = () => modal.hidden = true;
+ $('#cok').onclick = () => { modal.hidden = true; ir('entrar'); setTimeout(() => { const a = $('#planos'); if (a) a.scrollIntoView({behavior:'smooth'}); }, 50); };
 }
 /* abre o simulador vigiando falhas: aparelho sem 3D, demora, erro de script ou perda do 3D por falta de memória */
-function carregaSim(m){
+function carregaSim(m, demo){
  const fr = $('#sim'), pc = $('#pc'), erros = [];
  let ok = false, avisado = false, t1, t2;
  const aviso = (tit, txt, tipo, extra) => { if (!document.body.contains(pc)) return; clearTimeout(t1); clearTimeout(t2); pc.hidden = false;
   pc.innerHTML = '<div class="cx">' + ico('alerta').replace('class="ico"', 'class="ico" style="width:40px;height:40px;stroke:var(--ac)"') + '<h3>' + tit + '</h3><p>' + txt + '</p><div class="row" style="justify-content:center">' +
    '<button class="btn pri" id="pc-r">Tentar de novo</button><button class="btn" id="pc-v">Voltar</button><button class="btn" id="pc-a">Avisar o suporte</button></div>' + (extra || '') + '</div>';
-  $('#pc-r').onclick = () => { pc.innerHTML = '<div class="cx"><span class="spin"></span><p>Abrindo de novo…</p></div>'; const n = fr.cloneNode(); n.removeAttribute('src'); fr.replaceWith(n); carregaSim(m); };
-  $('#pc-v').onclick = () => ir('explorar');
+  $('#pc-r').onclick = () => { pc.innerHTML = '<div class="cx"><span class="spin"></span><p>Abrindo de novo…</p></div>'; const n = fr.cloneNode(); n.removeAttribute('src'); fr.replaceWith(n); carregaSim(m, demo); };
+  $('#pc-v').onclick = () => ir(demo ? 'entrar' : 'explorar');
   $('#pc-a').onclick = () => reportar(m, tit);
   registra({sim: m.id, tipo, msg: erros.slice(0, 3).join(' | ') || tit, auto: true}); };
  if (!temWebGL()) return aviso('Este aparelho não liberou o 3D', 'O navegador está com o WebGL desligado ou o aparelho não tem suporte. Atualize o navegador, desligue o modo de economia de energia ou abra no Chrome.', 'sem-webgl');
@@ -782,7 +810,7 @@ function admConfig(el){
 }
 /* configurações publicadas para todos (dados/config.json), usadas quando o aparelho não tem configuração própria do administrador */
 (async () => { try { if (localStorage.getItem(KA)) return; const r = await fetch('dados/config.json', {cache: 'no-store'}); if (!r.ok) return; const c = await r.json();
- CFG.ocultos = Array.isArray(c.ocultos) ? c.ocultos : []; CFG.precos = Object.assign({}, CFG0.precos, c.precos); CFG.aviso = String(c.aviso || ''); topo(); if (VIEW === 'explorar' || VIEW === 'planos') (TELAS[VIEW])(); } catch (e) {} })();
+ CFG.ocultos = Array.isArray(c.ocultos) ? c.ocultos : []; CFG.precos = Object.assign({}, CFG0.precos, c.precos); CFG.aviso = String(c.aviso || ''); topo(); $$('[data-preco]').forEach(e => e.textContent = reais(CFG.precos[e.dataset.preco])); if (VIEW === 'explorar' || VIEW === 'planos') (TELAS[VIEW])(); } catch (e) {} })();
 
 const TELAS = {entrar, explorar, planos, player, progresso, turmas, atividades, curadoria, dados, conta, admin};
 try { history.scrollRestoration = 'manual'; } catch (e) {}
